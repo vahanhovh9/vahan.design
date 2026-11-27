@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 8">
+<circle id="Ellipse 101" cx="36" cy="36" r="21" fill="#515151"/>
+<path id="Subtract" d="M36 0C55.8823 0 72 16.1177 72 36C72 55.8823 55.8823 72 36 72C16.1177 72 0 55.8823 0 36C0 16.1177 16.1177 0 36 0ZM39.2812 48.4502C39.1981 47.9201 38.6719 47.5827 38.1445 47.6816C36.7148 47.9498 35.2852 47.9498 33.8555 47.6816C33.3281 47.5827 32.8019 47.9201 32.7188 48.4502L30.1934 64.5537C30.1187 65.0298 30.4324 65.4824 30.9072 65.5645C34.3019 66.1494 37.6971 66.1494 41.0918 65.5645C41.5669 65.4826 41.8813 65.03 41.8066 64.5537L39.2812 48.4502ZM14.1748 16.6943C13.7998 16.3917 13.2518 16.4375 12.9434 16.8076C10.7393 19.455 9.04139 22.3955 7.85059 25.6279C7.68418 26.0801 7.91866 26.5775 8.36816 26.751L23.5771 32.6162C24.0777 32.8092 24.6324 32.5226 24.8105 32.0166C25.2932 30.6444 26.008 29.4058 26.9551 28.3018C27.3044 27.8945 27.2758 27.2707 26.8584 26.9336L14.1748 16.6943ZM59.0566 16.8076C58.7482 16.4375 58.2002 16.3918 57.8252 16.6943L45.1416 26.9336C44.7241 27.2707 44.6956 27.8945 45.0449 28.3018C45.992 29.4058 46.7068 30.6445 47.1895 32.0166C47.3677 32.5225 47.9223 32.8092 48.4229 32.6162L63.6318 26.751C64.0812 26.5774 64.3158 26.08 64.1494 25.6279C62.9586 22.3955 61.2607 19.455 59.0566 16.8076Z" fill="#F9F9F9"/>
+<circle id="Screw 1" cx="36.1" cy="43.7942" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5"/>
+<path id="Screw 1 slot" d="M35 43.794H36.2M35.6 43.194V44.394" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A"/>
+<circle id="Screw 2" cx="36.1" cy="36" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5"/>
+<path id="Screw 2 slot" d="M35 36H36.2M35.6 35.4V36.6" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A"/>
+<circle id="Screw 3" cx="36.1" cy="28.2058" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5"/>
+<path id="Screw 3 slot" d="M35 28.206H36.2M35.6 27.606V28.806" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A"/>
+<path id="Hub spokes" d="M35.944 38V39.4M34.212 35L33 34.3M37.676 35L38.888 34.3" stroke-width="0.45" stroke-linecap="round" stroke="#6E6E6E"/>
+<circle id="Hub ring" cx="36.2" cy="36" r="2.05" fill="url(#paint0_linear_0_21)" stroke-width="0.3" stroke="#5A5A5A"/>
+<circle id="Hub hole" cx="36.1" cy="36" r="1.225" fill="#F9F9F9" stroke-width="0.25" stroke="#5A5A5A"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_21" x1="34" y1="36" x2="38.4" y2="36" gradientUnits="userSpaceOnUse">
+<stop stop-color="#C9C9C9"/>
+<stop offset="1" stop-color="#8C8C8C"/>
+</linearGradient>
+</defs>
+</svg>

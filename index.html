@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vahan — Product designer and builder</title>
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@300,400,500,600&display=swap" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Background glow: smooth smoky light on black, shifts as you scroll (main.js) -->
+    <canvas class="glow" aria-hidden="true"></canvas>
+
+    <!-- Green stage: pinned to the screen. While scrolling, its content stretches, then
+         blurs away, and the green box shrinks until it disappears (main.js). -->
+    <!-- Soft shadow behind the green sheet; main.js moves and clips it with the sheet -->
+    <div class="sheet-layer sheet-layer--shadow" data-sheet-layer="shadow" aria-hidden="true"><span></span></div>
+
+    <div class="stage" data-stage>
+      <main class="page">
+        <div class="layer layer--back" data-stage-content>
+          <!-- Rolling ring graphic behind the portrait (built and animated by main.js) -->
+          <div class="grid grid--rings" aria-hidden="true">
+            <div class="roll-anchor">
+              <svg class="roll" viewBox="0 0 677 677" width="677" height="677" focusable="false"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Background grid: 12 column stripes + outlined cells (rows filled by main.js) -->
+        <div class="grid grid--columns" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="grid grid--cells" aria-hidden="true"></div>
+
+        <div class="layer layer--front" data-stage-content>
+          <hr class="rule rule--top" />
+
+          <h1 class="headline">
+            <span class="headline__line headline__line--1">Hello, I’m Vahan</span>
+            <span class="headline__line headline__line--2">Product designer<br class="br-narrow" /> and builder</span>
+          </h1>
+          <hr class="rule rule--mid" />
+
+          <div class="grid grid--media">
+            <div class="portrait">
+              <!-- Printed as three ink plates; they slide apart on hover (main.js) -->
+              <img class="portrait__photo portrait__plate" data-plate="y" src="/assets/portrait.png" alt="Portrait of Vahan" />
+              <img class="portrait__photo portrait__plate" data-plate="m" src="/assets/portrait.png" alt="" />
+              <img class="portrait__photo portrait__plate" data-plate="c" src="/assets/portrait.png" alt="" />
+              <!-- Wear lifted from a photo of a scuffed tape box (rubs, ripped-tape marks, chipped edges) -->
+              <img class="portrait__wear" src="/assets/photo-wear.png" alt="" />
+            </div>
+          </div>
+
+          <div class="bio">
+            <p>I'm a London-based design generalist with passion for craft, growth and building my own apps and agents</p>
+          </div>
+          <hr class="bio-rule" />
+
+          <!-- Download CV: pill button, green on ink -->
+          <a class="cta" href="/Vahan-CV.pdf" download>
+            <span>Download CV</span>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M10 2.5V12.5M5.5 8.5L10 13L14.5 8.5M3 17H17" stroke="currentColor" stroke-width="2" /></svg>
+          </a>
+
+          <ul class="social" aria-label="Elsewhere">
+            <li><a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)"><img src="/assets/github.svg" width="42" height="40.9639" alt="" /></a></li>
+            <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"><img src="/assets/linkedin.svg" width="42" height="42" alt="" /></a></li>
+            <li class="social__medium"><a href="https://medium.com/" target="_blank" rel="noopener noreferrer" aria-label="Medium (opens in a new tab)"><img src="/assets/medium.svg" width="47" height="47" alt="" /></a></li>
+          </ul>
+        </div>
+      </main>
+    </div>
+
+    <!-- Ink plate filters for the photo: each keeps one channel, white elsewhere, so the
+         three multiplied together give back the original -->
+    <svg class="visually-hidden" aria-hidden="true" focusable="false">
+      <filter id="plate-c" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0" /></filter>
+      <filter id="plate-m" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 1 0 0 0  0 0 0 0 1  0 0 0 1 0" /></filter>
+      <filter id="plate-y" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 1 0 0  0 0 0 1 0" /></filter>
+    </svg>
+
+    <!-- Logo and menu stay in place on top of everything -->
+    <header class="chrome" data-chrome>
+      <a class="logo" href="/" aria-label="Vahan — home">
+        <img src="/assets/logo.svg" width="98.948" height="31.299" alt="" />
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <a class="nav__link" href="#work">Work</a>
+        <a class="nav__link" href="#about">About</a>
+        <a class="nav__link" href="#articles">Articles</a>
+      </nav>
+    </header>
+
+    <!-- About: pinned behind the hero. Over the first screen of scroll the green hero turns
+         into a circle round its rings, goes black and grows into this sheet; then the words
+         turn from blocks into text and the particle graph fans out (main.js). -->
+    <section class="about" id="intro" aria-labelledby="intro-title">
+      <div class="about__pin">
+        <div class="about__sheet">
+          <div class="about__content" data-about-content>
+            <h2 class="visually-hidden" id="intro-title">Experience</h2>
+            <div class="about__block">
+              <hr class="about__rule" />
+              <p class="about__text" data-reveal>I’m a product designer with<br /> <em>15 years</em> of experience across early-stage startups, enterprise, and studio work. I was a founding designer at <em>CodeSignal</em> and <em>Krisp</em>, where I built the product and design practice from zero, and later led design at <em>Perkbox</em>. Currently at <em>HSI</em>.</p>
+            </div>
+            <!-- Particle graph (Figma: Reel graph, Style=Cutout): circles with rounded cut-outs
+                 inspired by metal reel-to-reel spools. Particles spring away from the cursor. -->
+            <div class="reel-graph" data-reel-graph>
+                <svg class="reel-graph__svg" viewBox="0 0 675 300" width="675" height="300" fill="none" aria-hidden="true" focusable="false">
+                <g data-axle>
+                <line data-axle-line x1="130" y1="120" x2="475" y2="120" stroke="#A1FF82" stroke-opacity="0.4" stroke-linecap="round"/>
+                <line data-axle-line x1="130" y1="180" x2="475" y2="180" stroke="#A1FF82" stroke-opacity="0.4" stroke-linecap="round"/>
+                <circle data-link cx="142" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="178" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="214" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="250" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="286" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="322" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="358" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="394" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="430" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                <circle data-link cx="466" cy="150" r="25.45" stroke-width="1.1" stroke="#A1FF82" stroke-opacity="0.5"/>
+                </g>
+                <g data-graph-reel data-cx="150"><g data-spin>
+                <circle cx="150" cy="150" r="149.3" stroke-width="1.4" stroke="#A1FF82" stroke-opacity="0.3"/>
+                <circle cx="150" cy="150" r="133.5" stroke="#A1FF82" stroke-opacity="0.24"/>
+                <path d="M92.7674 117.13C104.52 96.6517 126.515 83.9531 150.126 84.0135C158.962 84.0361 167.699 79.0368 169.837 70.4627L176.127 45.2351C178.265 36.6611 173.038 27.8636 164.261 26.8375C110.051 20.5 57.8002 50.6673 36.1839 100.783C32.6841 108.897 37.6894 117.823 46.1837 120.259L71.1763 127.425C79.6706 129.861 88.3687 124.794 92.7674 117.13Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.3"/>
+                <path d="M194.85 221.025C192.972 222.21 191.049 223.321 189.083 224.354C187.128 225.381 186.257 227.753 187.19 229.755L199.024 255.132C199.957 257.134 202.34 258.006 204.31 257.006C208.159 255.053 211.899 252.893 215.515 250.537C217.366 249.331 217.802 246.831 216.535 245.021L200.475 222.086C199.207 220.276 196.718 219.845 194.85 221.025Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.24"/>
+                <path d="M66.0656 153.329C65.9775 151.111 65.9775 148.89 66.0656 146.671C66.1533 144.464 64.5353 142.523 62.3343 142.331L34.4415 139.89C32.2408 139.697 30.2936 141.325 30.1745 143.531C29.9418 147.841 29.9418 152.16 30.1745 156.47C30.2936 158.675 32.2408 160.303 34.4415 160.111L62.3343 157.67C64.5353 157.477 66.1533 155.537 66.0656 153.329Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.24"/>
+                <path d="M189.083 75.6461C191.049 76.6792 192.972 77.7897 194.85 78.9752C196.718 80.1549 199.207 79.7239 200.475 77.9142L216.535 54.9785C217.802 53.169 217.366 50.6689 215.515 49.4627C211.899 47.1064 208.159 44.9468 204.31 42.9936C202.34 41.9938 199.957 42.8661 199.024 44.8682L187.19 70.2451C186.257 72.2471 187.128 74.6184 189.083 75.6461Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.24"/>
+                <path d="M188.218 161.803C186.448 167.535 183.41 172.798 179.331 177.197C177.453 179.222 177.15 182.357 178.925 184.472L182.782 189.068C184.557 191.183 187.729 191.474 189.677 189.518C196.56 182.608 201.519 174.018 204.062 164.603C204.782 161.937 202.944 159.335 200.224 158.856L194.315 157.814C191.596 157.335 189.033 159.165 188.218 161.803Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.255"/>
+                <path d="M158.888 189C153.038 190.333 146.962 190.333 141.112 189C138.42 188.387 135.553 189.691 134.609 192.286L132.557 197.924C131.612 200.519 132.947 203.412 135.615 204.121C145.04 206.626 154.959 206.626 164.384 204.121C167.053 203.412 168.387 200.519 167.443 197.924L165.391 192.286C164.446 189.691 161.58 188.387 158.888 189Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.255"/>
+                <path d="M120.668 177.197C116.59 172.798 113.551 167.535 111.781 161.803C110.966 159.165 108.403 157.335 105.684 157.814L99.7749 158.856C97.0554 159.335 95.2174 161.937 95.9374 164.603C98.4802 174.018 103.44 182.608 110.322 189.518C112.271 191.474 115.443 191.183 117.217 189.068L121.074 184.472C122.849 182.357 122.546 179.222 120.668 177.197Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.255"/>
+                <path d="M111.781 138.196C113.551 132.464 116.59 127.202 120.668 122.802C122.546 120.777 122.849 117.643 121.074 115.528L117.217 110.931C115.443 108.816 112.271 108.525 110.322 110.482C103.44 117.391 98.4802 125.981 95.9374 135.397C95.2174 138.062 97.0554 140.664 99.7749 141.144L105.684 142.185C108.403 142.665 110.966 140.835 111.781 138.196Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.255"/>
+                <path d="M141.112 111C146.962 109.667 153.038 109.667 158.888 111C161.58 111.613 164.446 110.309 165.391 107.714L167.443 102.076C168.387 99.4808 167.053 96.5883 164.384 95.8789C154.959 93.3737 145.04 93.3737 135.615 95.8789C132.947 96.5883 131.612 99.4808 132.557 102.076L134.609 107.714C135.553 110.309 138.42 111.613 141.112 111Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.255"/>
+                <path d="M179.331 122.802C183.41 127.202 186.448 132.464 188.218 138.196C189.033 140.835 191.596 142.665 194.315 142.185L200.224 141.144C202.944 140.664 204.782 138.062 204.062 135.397C201.519 125.981 196.56 117.391 189.677 110.482C187.729 108.525 184.557 108.816 182.782 110.931L178.925 115.528C177.15 117.643 177.453 120.777 179.331 122.802Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.255"/>
+                <circle cx="172" cy="150" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.3"/>
+                <circle cx="139" cy="169.053" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.3"/>
+                <circle cx="139" cy="130.947" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.3"/>
+                <circle cx="150" cy="150" r="32" stroke="#A1FF82" stroke-opacity="0.39"/>
+                <circle cx="150" cy="150" r="11" stroke="#A1FF82" stroke-opacity="0.39"/>
+                </g></g>
+                <g data-graph-reel data-cx="250"><g data-spin>
+                <circle cx="250" cy="150" r="149.3" stroke-width="1.4" stroke="#A1FF82" stroke-opacity="0.38"/>
+                <circle cx="250" cy="150" r="133.5" stroke="#A1FF82" stroke-opacity="0.304"/>
+                <path d="M223.28 210.357C201.685 200.809 186.757 180.263 184.35 156.775C183.448 147.984 177.563 139.818 168.813 138.588L143.066 134.969C134.316 133.739 126.113 139.857 126.01 148.693C125.373 203.269 160.836 252.08 212.938 268.339C221.373 270.972 229.727 265.061 231.261 256.359L235.776 230.753C237.31 222.051 231.362 213.93 223.28 210.357Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.38"/>
+                <path d="M211.097 96.6765C230.163 82.7492 255.421 80.0946 276.966 89.7534C285.029 93.3682 295.045 92.3549 300.485 85.3917L316.492 64.9036C321.932 57.9404 320.735 47.7774 313.135 43.2702C266.189 15.4306 206.186 21.737 166.053 58.7284C159.556 64.7173 160.498 74.9072 167.267 80.5872L187.185 97.3C193.954 102.98 203.961 101.889 211.097 96.6765Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.38"/>
+                <path d="M262.085 233.126C259.887 233.445 257.678 233.678 255.462 233.822C253.258 233.965 251.497 235.777 251.536 237.986L252.024 265.982C252.063 268.191 253.885 269.957 256.092 269.845C260.402 269.626 264.697 269.174 268.959 268.492C271.14 268.143 272.555 266.037 272.134 263.868L266.791 236.383C266.37 234.215 264.271 232.808 262.085 233.126Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.304"/>
+                <path d="M171.968 118.902C172.79 116.84 173.693 114.81 174.676 112.819C175.654 110.838 174.965 108.408 173.033 107.337L148.544 93.762C146.612 92.691 144.171 93.3862 143.165 95.3529C141.2 99.1952 139.443 103.141 137.903 107.172C137.114 109.236 138.231 111.515 140.32 112.234L166.794 121.35C168.883 122.069 171.15 120.954 171.968 118.902Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.304"/>
+                <path d="M315.947 97.9709C317.322 99.7142 318.628 101.511 319.861 103.358C321.087 105.195 323.537 105.814 325.431 104.676L349.431 90.2551C351.325 89.1173 351.943 86.6559 350.743 84.8013C348.398 81.1782 345.859 77.6844 343.138 74.3349C341.745 72.6203 339.213 72.4478 337.546 73.8972L316.414 92.2669C314.747 93.7161 314.578 96.2367 315.947 97.9709Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.304"/>
+                <path d="M280.115 176.328C276.166 180.844 271.25 184.415 265.734 186.775C263.195 187.861 261.643 190.602 262.404 193.256L264.058 199.025C264.819 201.679 267.599 203.235 270.175 202.24C279.272 198.727 287.297 192.896 293.449 185.33C295.191 183.187 294.571 180.063 292.281 178.519L287.307 175.164C285.018 173.619 281.932 174.249 280.115 176.328Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.323"/>
+                <path d="M242.257 189.243C236.371 188.082 230.82 185.61 226.018 182.013C223.808 180.358 220.659 180.384 218.741 182.37L214.573 186.686C212.654 188.672 212.697 191.858 214.846 193.591C222.438 199.713 231.499 203.747 241.128 205.293C243.855 205.73 246.25 203.63 246.443 200.876L246.861 194.89C247.054 192.136 244.966 189.778 242.257 189.243Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.323"/>
+                <path d="M212.143 162.916C210.206 157.238 209.571 151.195 210.285 145.238C210.614 142.496 209.017 139.782 206.338 139.114L200.515 137.662C197.836 136.994 195.099 138.623 194.672 141.352C193.166 150.987 194.203 160.852 197.68 169.963C198.665 172.543 201.681 173.568 204.163 172.357L209.555 169.727C212.037 168.517 213.035 165.53 212.143 162.916Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.323"/>
+                <path d="M219.885 123.673C223.834 119.156 228.751 115.585 234.267 113.225C236.806 112.139 238.358 109.398 237.596 106.744L235.942 100.976C235.181 98.3211 232.401 96.7653 229.825 97.7602C220.728 101.273 212.703 107.104 206.551 114.67C204.809 116.813 205.43 119.937 207.719 121.481L212.693 124.836C214.982 126.381 218.068 125.751 219.885 123.673Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.323"/>
+                <path d="M257.743 110.757C263.629 111.918 269.181 114.39 273.982 117.987C276.192 119.642 279.341 119.616 281.26 117.63L285.428 113.314C287.346 111.328 287.304 108.142 285.154 106.409C277.563 100.287 268.501 96.2526 258.872 94.7074C256.146 94.2699 253.75 96.3697 253.557 99.1245L253.139 105.11C252.946 107.864 255.034 110.222 257.743 110.757Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.323"/>
+                <path d="M287.857 137.084C289.794 142.763 290.43 148.806 289.715 154.763C289.387 157.505 290.984 160.219 293.663 160.887L299.485 162.339C302.165 163.007 304.902 161.377 305.328 158.649C306.835 149.014 305.797 139.149 302.32 130.037C301.336 127.457 298.32 126.433 295.838 127.643L290.445 130.273C287.963 131.484 286.966 134.471 287.857 137.084Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.323"/>
+                <circle cx="270.098" cy="158.948" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.38"/>
+                <circle cx="232.202" cy="162.931" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.38"/>
+                <circle cx="247.7" cy="128.121" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.38"/>
+                <circle cx="250" cy="150" r="32" stroke="#A1FF82" stroke-opacity="0.494"/>
+                <circle cx="250" cy="150" r="11" stroke="#A1FF82" stroke-opacity="0.494"/>
+                </g></g>
+                <g data-graph-reel data-cx="350"><g data-spin>
+                <circle cx="350" cy="150" r="133.5" stroke="#A1FF82" stroke-opacity="0.368"/>
+                <path d="M412.822 170.28C405.583 192.754 386.71 209.748 363.602 214.597C354.954 216.412 347.447 223.119 347.139 231.95L346.231 257.934C345.923 266.765 352.864 274.283 361.663 273.462C416.007 268.391 460.843 228.02 471.568 174.504C473.304 165.84 466.552 158.15 457.737 157.534L431.801 155.72C422.986 155.104 415.531 161.869 412.822 170.28Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.37"/>
+                <path d="M301.042 194.265C285.198 176.759 279.918 151.917 287.272 129.481C290.024 121.084 287.97 111.229 280.476 106.546L258.427 92.7686C250.933 88.086 240.951 90.3387 237.263 98.3688C214.483 147.968 227.027 206.983 268.011 243.028C274.646 248.864 284.682 246.862 289.623 239.536L304.162 217.981C309.103 210.655 306.972 200.817 301.042 194.265Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.37"/>
+                <path d="M336.152 85.4791C359.235 80.5106 383.389 88.3585 399.142 105.946C405.038 112.528 414.6 115.676 422.402 111.527L445.359 99.3212C453.161 95.1727 456.201 85.4013 451.091 78.1923C419.526 33.6655 362.146 15.0212 310.438 32.4915C302.066 35.32 298.782 45.0121 302.656 52.9544L314.054 76.3231C317.928 84.2652 327.513 87.3385 336.152 85.4791Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.37"/>
+                <path d="M327.23 230.855C325.092 230.253 322.98 229.567 320.897 228.797C318.825 228.032 316.479 228.971 315.616 231.005L304.675 256.779C303.812 258.813 304.759 261.168 306.82 261.963C310.847 263.515 314.954 264.85 319.125 265.96C321.259 266.528 323.409 265.18 323.906 263.027L330.204 235.745C330.701 233.592 329.356 231.454 327.23 230.855Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.296"/>
+                <path d="M291.362 89.8526C292.952 88.3027 294.603 86.8163 296.311 85.3971C298.01 83.9852 298.37 81.4844 297.04 79.72L280.189 57.3582C278.859 55.5939 276.347 55.2362 274.628 56.6237C271.27 59.3343 268.06 62.224 265.014 65.2804C263.454 66.8449 263.547 69.3811 265.163 70.8877L285.64 89.9838C287.256 91.4904 289.78 91.3946 291.362 89.8526Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.296"/>
+                <path d="M431.407 129.293C431.955 131.445 432.416 133.618 432.792 135.806C433.165 137.984 435.151 139.545 437.344 139.276L465.135 135.864C467.328 135.595 468.894 133.597 468.552 131.415C467.883 127.151 466.985 122.927 465.862 118.76C465.287 116.627 463.044 115.439 460.931 116.085L434.154 124.272C432.042 124.918 430.863 127.152 431.407 129.293Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.296"/>
+                <path d="M366.802 186.3C361.358 188.82 355.414 190.084 349.415 189.996C346.654 189.956 344.122 191.828 343.737 194.562L342.902 200.503C342.518 203.238 344.424 205.79 347.182 205.929C356.922 206.42 366.624 204.357 375.322 199.948C377.785 198.699 378.489 195.592 377.026 193.251L373.847 188.162C372.384 185.82 369.308 185.14 366.802 186.3Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.3145"/>
+                <path d="M326.964 182.701C322.059 179.247 317.993 174.731 315.07 169.492C313.725 167.08 310.837 165.823 308.276 166.858L302.714 169.105C300.153 170.14 298.896 173.067 300.155 175.525C304.6 184.205 311.237 191.576 319.405 196.904C321.718 198.413 324.761 197.469 326.057 195.03L328.874 189.733C330.17 187.295 329.221 184.292 326.964 182.701Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.3145"/>
+                <path d="M310.162 146.401C310.702 140.426 312.58 134.647 315.655 129.496C317.071 127.125 316.716 123.996 314.54 122.295L309.811 118.601C307.635 116.901 304.472 117.276 302.973 119.595C297.678 127.785 294.613 137.218 294.083 146.956C293.933 149.713 296.271 151.876 299.031 151.78L305.027 151.57C307.787 151.474 309.914 149.151 310.162 146.401Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.3145"/>
+                <path d="M333.197 113.7C338.642 111.18 344.585 109.916 350.584 110.004C353.346 110.044 355.878 108.172 356.262 105.438L357.098 99.4966C357.482 96.762 355.575 94.21 352.817 94.071C343.077 93.5804 333.375 95.6427 324.678 100.052C322.215 101.301 321.511 104.408 322.974 106.749L326.153 111.838C327.616 114.18 330.691 114.86 333.197 113.7Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.3145"/>
+                <path d="M373.036 117.299C377.94 120.754 382.006 125.269 384.929 130.508C386.275 132.92 389.163 134.177 391.723 133.143L397.286 130.895C399.846 129.861 401.103 126.934 399.845 124.476C395.4 115.795 388.763 108.424 380.594 103.096C378.281 101.588 375.239 102.532 373.943 104.97L371.126 110.267C369.83 112.705 370.778 115.708 373.036 117.299Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.3145"/>
+                <path d="M389.838 153.599C389.299 159.573 387.421 165.352 384.345 170.503C382.93 172.874 383.285 176.004 385.461 177.704L390.189 181.398C392.365 183.098 395.529 182.723 397.028 180.404C402.322 172.215 405.387 162.781 405.918 153.044C406.068 150.287 403.729 148.124 400.969 148.22L394.973 148.429C392.214 148.526 390.087 150.848 389.838 153.599Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.3145"/>
+                <circle cx="364.721" cy="166.349" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.37"/>
+                <circle cx="328.481" cy="154.574" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.37"/>
+                <circle cx="356.798" cy="129.077" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.37"/>
+                <circle cx="350" cy="150" r="32" stroke="#A1FF82" stroke-opacity="0.481"/>
+                <circle cx="350" cy="150" r="11" stroke="#A1FF82" stroke-opacity="0.481"/>
+                </g></g>
+                <g data-graph-reel data-cx="440"><g data-spin>
+                <circle cx="440" cy="150" r="133.5" stroke="#A1FF82" stroke-opacity="0.44"/>
+                <path d="M489.142 194.078C473.389 211.665 449.235 219.513 426.152 214.545C417.513 212.685 407.928 215.759 404.054 223.701L392.656 247.069C388.782 255.012 392.066 264.704 400.438 267.532C452.146 285.003 509.526 266.358 541.091 221.831C546.201 214.622 543.161 204.851 535.359 200.703L512.402 188.497C504.6 184.348 495.038 187.496 489.142 194.078Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.44"/>
+                <path d="M377.272 170.52C369.918 148.083 375.198 123.241 391.042 105.735C396.972 99.1838 399.103 89.3455 394.162 82.0195L379.623 60.4642C374.682 53.1383 364.646 51.136 358.011 56.9719C317.027 93.0176 304.483 152.033 327.263 201.632C330.951 209.662 340.933 211.914 348.427 207.232L370.476 193.454C377.97 188.771 380.024 178.917 377.272 170.52Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.44"/>
+                <path d="M453.602 85.4108C476.71 90.2605 495.583 107.254 502.822 129.729C505.531 138.14 512.986 144.905 521.801 144.288L547.737 142.474C556.552 141.858 563.304 134.168 561.568 125.504C550.843 71.9884 506.007 31.617 451.663 26.5458C442.864 25.7248 435.923 33.2434 436.231 42.0746L437.139 68.0582C437.447 76.8893 444.954 83.5957 453.602 85.4108Z" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.44"/>
+                <path d="M386.311 214.602C384.603 213.183 382.952 211.697 381.362 210.147C379.78 208.605 377.256 208.509 375.64 210.016L355.163 229.112C353.547 230.619 353.454 233.155 355.014 234.719C358.06 237.776 361.27 240.665 364.628 243.376C366.347 244.763 368.859 244.406 370.189 242.641L387.04 220.28C388.37 218.515 388.01 216.014 386.311 214.602Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.352"/>
+                <path d="M410.897 71.2025C412.98 70.4332 415.092 69.7467 417.23 69.1448C419.356 68.546 420.701 66.4076 420.204 64.2551L413.906 36.9728C413.409 34.8204 411.259 33.4716 409.125 34.0399C404.954 35.1502 400.847 36.4847 396.82 38.0374C394.759 38.8323 393.812 41.1873 394.675 43.221L405.616 68.9953C406.479 71.0289 408.825 71.9681 410.897 71.2025Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.352"/>
+                <path d="M522.792 164.194C522.416 166.383 521.955 168.556 521.407 170.708C520.863 172.849 522.042 175.083 524.154 175.728L550.931 183.915C553.044 184.561 555.287 183.374 555.862 181.241C556.985 177.074 557.883 172.849 558.552 168.586C558.894 166.403 557.328 164.406 555.135 164.137L527.344 160.724C525.151 160.455 523.165 162.017 522.792 164.194Z" stroke-width="0.8" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.352"/>
+                <path d="M440.584 189.996C434.585 190.084 428.642 188.82 423.197 186.3C420.691 185.14 417.616 185.82 416.153 188.162L412.974 193.251C411.511 195.592 412.215 198.699 414.678 199.948C423.375 204.357 433.077 206.42 442.817 205.929C445.575 205.79 447.482 203.238 447.098 200.503L446.262 194.562C445.878 191.828 443.346 189.956 440.584 189.996Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.374"/>
+                <path d="M405.655 170.503C402.58 165.352 400.702 159.573 400.162 153.599C399.914 150.848 397.787 148.526 395.027 148.429L389.031 148.22C386.271 148.124 383.933 150.287 384.083 153.044C384.613 162.781 387.678 172.215 392.973 180.404C394.472 182.723 397.635 183.098 399.811 181.398L404.54 177.704C406.716 176.004 407.071 172.874 405.655 170.503Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.374"/>
+                <path d="M405.07 130.508C407.993 125.269 412.059 120.754 416.964 117.299C419.221 115.708 420.17 112.705 418.874 110.267L416.057 104.97C414.761 102.532 411.718 101.588 409.405 103.096C401.237 108.424 394.6 115.795 390.155 124.476C388.896 126.934 390.153 129.861 392.714 130.895L398.276 133.143C400.837 134.177 403.725 132.92 405.07 130.508Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.374"/>
+                <path d="M439.415 110.004C445.414 109.916 451.358 111.18 456.802 113.7C459.308 114.86 462.384 114.18 463.847 111.838L467.026 106.749C468.489 104.408 467.785 101.301 465.322 100.052C456.624 95.6427 446.922 93.5804 437.182 94.071C434.424 94.21 432.518 96.762 432.902 99.4966L433.737 105.438C434.122 108.172 436.654 110.044 439.415 110.004Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.374"/>
+                <path d="M474.345 129.496C477.421 134.647 479.299 140.426 479.838 146.401C480.087 149.151 482.214 151.474 484.973 151.57L490.969 151.78C493.729 151.876 496.068 149.713 495.918 146.956C495.387 137.218 492.322 127.785 487.028 119.595C485.529 117.276 482.365 116.901 480.189 118.601L475.461 122.295C473.285 123.996 472.93 127.125 474.345 129.496Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.374"/>
+                <path d="M474.929 169.492C472.006 174.731 467.94 179.247 463.036 182.701C460.778 184.292 459.83 187.295 461.126 189.733L463.943 195.03C465.239 197.469 468.281 198.413 470.594 196.904C478.763 191.576 485.4 184.205 489.845 175.525C491.103 173.067 489.846 170.14 487.286 169.105L481.723 166.858C479.163 165.823 476.275 167.08 474.929 169.492Z" stroke-width="0.85" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.374"/>
+                <circle cx="446.798" cy="170.923" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.44"/>
+                <circle cx="418.481" cy="145.426" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.44"/>
+                <circle cx="454.721" cy="133.651" r="3.2" stroke-width="0.8" stroke="#A1FF82" stroke-opacity="0.44"/>
+                <circle cx="440" cy="150" r="32" stroke="#A1FF82" stroke-opacity="0.572"/>
+                <circle cx="440" cy="150" r="11" stroke="#A1FF82" stroke-opacity="0.572"/>
+                </g></g>
+                <g data-graph-reel data-cx="525" data-main><g data-spin>
+                <circle cx="525" cy="150" r="149" stroke-width="2" stroke="#A1FF82"/>
+                <circle cx="525" cy="150" r="133.4" stroke-width="1.2" stroke="#A1FF82"/>
+                <path d="M459.35 143.224C461.757 119.737 476.686 99.1904 498.28 89.6424C506.362 86.069 512.31 77.9483 510.776 69.2461L506.261 43.6408C504.727 34.9385 496.373 29.0275 487.938 31.6599C435.836 47.9191 400.373 96.7307 401.01 151.306C401.113 160.142 409.316 166.26 418.066 165.03L443.813 161.412C452.563 160.182 458.448 152.015 459.35 143.224Z" stroke-width="1.6" stroke-linejoin="round" stroke="#A1FF82"/>
+                <path d="M449.676 187.18C448.693 185.189 447.79 183.16 446.968 181.097C446.15 179.045 443.883 177.931 441.794 178.65L415.32 187.766C413.231 188.485 412.114 190.764 412.903 192.827C414.443 196.859 416.2 200.804 418.165 204.647C419.171 206.613 421.612 207.309 423.544 206.238L448.033 192.663C449.965 191.592 450.654 189.161 449.676 187.18Z" stroke-width="1.28" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.8"/>
+                <path d="M530.462 66.1781C532.678 66.3223 534.887 66.5545 537.085 66.8739C539.271 67.1916 541.37 65.7853 541.791 63.6168L547.134 36.1317C547.555 33.9632 546.14 31.8566 543.959 31.5075C539.697 30.8256 535.402 30.374 531.092 30.1548C528.885 30.0426 527.063 31.8089 527.024 34.0177L526.536 62.0136C526.497 64.2225 528.258 66.0345 530.462 66.1781Z" stroke-width="1.28" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.8"/>
+                <path d="M594.861 196.642C593.628 198.489 592.322 200.286 590.947 202.029C589.578 203.763 589.747 206.284 591.414 207.733L612.546 226.103C614.213 227.552 616.745 227.38 618.138 225.665C620.859 222.316 623.398 218.822 625.743 215.199C626.943 213.344 626.325 210.883 624.431 209.745L600.431 195.324C598.537 194.186 596.087 194.805 594.861 196.642Z" stroke-width="1.28" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.8"/>
+                <path d="M509.267 186.775C503.751 184.415 498.834 180.844 494.885 176.328C493.068 174.249 489.982 173.619 487.693 175.164L482.719 178.519C480.43 180.063 479.809 183.187 481.551 185.33C487.703 192.896 495.728 198.727 504.825 202.24C507.401 203.235 510.181 201.679 510.942 199.025L512.596 193.256C513.358 190.602 511.806 187.861 509.267 186.775Z" stroke-width="1.36" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.85"/>
+                <path d="M485.285 154.763C484.571 148.806 485.206 142.763 487.143 137.084C488.035 134.471 487.037 131.484 484.555 130.273L479.163 127.643C476.681 126.433 473.665 127.457 472.68 130.037C469.203 139.149 468.166 149.014 469.672 158.649C470.099 161.377 472.836 163.007 475.515 162.339L481.337 160.887C484.017 160.219 485.614 157.505 485.285 154.763Z" stroke-width="1.36" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.85"/>
+                <path d="M501.018 117.987C505.82 114.39 511.371 111.918 517.257 110.757C519.966 110.222 522.054 107.864 521.861 105.11L521.443 99.1245C521.25 96.3697 518.855 94.2699 516.128 94.7074C506.499 96.2526 497.438 100.287 489.846 106.409C487.697 108.142 487.654 111.328 489.573 113.314L493.741 117.63C495.659 119.616 498.808 119.642 501.018 117.987Z" stroke-width="1.36" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.85"/>
+                <path d="M540.734 113.225C546.25 115.585 551.166 119.156 555.115 123.673C556.933 125.751 560.018 126.381 562.308 124.836L567.282 121.481C569.571 119.937 570.192 116.813 568.449 114.67C562.297 107.104 554.272 101.273 545.175 97.7602C542.599 96.7654 539.819 98.3211 539.058 100.976L537.404 106.744C536.643 109.398 538.195 112.139 540.734 113.225Z" stroke-width="1.36" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.85"/>
+                <path d="M564.715 145.238C565.43 151.195 564.794 157.238 562.857 162.916C561.966 165.53 562.964 168.517 565.445 169.727L570.838 172.357C573.32 173.568 576.336 172.543 577.32 169.963C580.797 160.852 581.835 150.987 580.328 141.352C579.902 138.623 577.165 136.994 574.485 137.662L568.663 139.114C565.984 139.782 564.387 142.496 564.715 145.238Z" stroke-width="1.36" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.85"/>
+                <path d="M548.982 182.013C544.181 185.61 538.629 188.082 532.744 189.243C530.034 189.778 527.946 192.136 528.139 194.89L528.558 200.876C528.75 203.63 531.146 205.73 533.872 205.293C543.501 203.747 552.563 199.713 560.154 193.591C562.304 191.858 562.346 188.672 560.428 186.686L556.26 182.37C554.341 180.384 551.192 180.358 548.982 182.013Z" stroke-width="1.36" stroke-linejoin="round" stroke="#A1FF82" stroke-opacity="0.85"/>
+                <circle cx="522.7" cy="171.879" r="3.2" stroke-width="1.28" stroke="#A1FF82"/>
+                <circle cx="507.202" cy="137.069" r="3.2" stroke-width="1.28" stroke="#A1FF82"/>
+                <circle cx="545.098" cy="141.052" r="3.2" stroke-width="1.28" stroke="#A1FF82"/>
+                <circle cx="525" cy="150" r="32.7" stroke-width="2.6" stroke="#A1FF82"/>
+                <circle cx="525" cy="150" r="12.2" stroke-width="1.6" stroke="#A1FF82"/>
+                <circle cx="593.369" cy="78.4404" r="26" fill="#A1FF82" fill-opacity="0.35"/>
+                <circle cx="510.526" cy="242.988" r="26" fill="#A1FF82" fill-opacity="0.35"/>
+                </g></g>
+                </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Work: case studies arrive closed (one line each) and open one after another as
+         they scroll up; an open one stays open. Videos play muted, only while their case
+         is open and on screen (main.js) -->
+    <section class="work" id="work" aria-labelledby="work-title">
+      <h2 class="visually-hidden" id="work-title">Work</h2>
+      <ol class="work__list">
+        <li class="case" data-case>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__body">
+            <div class="case__intro">
+              <p class="case__meta"><span class="case__label">Personal project</span><span class="case__date">11/26</span></p>
+              <h3 class="case__title">TimeToGO app</h3>
+              <p class="case__desc">Time to Go is an iPhone app that tells you when to leave home to get to work on time.</p>
+            </div>
+            <div class="case__results">
+              <h4 class="case__results-title">Results</h4>
+              <p class="case__desc">App designed and published at App Store</p>
+            </div>
+          </div>
+        </li>
+        <li class="case" data-case>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__body">
+            <div class="case__intro">
+              <p class="case__meta"><span class="case__label">Modelence</span><span class="case__date">08-10/26</span></p>
+              <h3 class="case__title">Restructuring AI app builder</h3>
+              <p class="case__desc">Time to Go is an iPhone app that tells you when to leave home to get to work on time.</p>
+            </div>
+            <div class="case__results">
+              <h4 class="case__results-title">Results</h4>
+              <p class="case__desc">Results to come</p>
+            </div>
+          </div>
+        </li>
+        <li class="case" data-case>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__body">
+            <div class="case__intro">
+              <p class="case__meta"><span class="case__label">Perkbox</span><span class="case__date">08-10/26</span></p>
+              <h3 class="case__title">Building Perkbox’s self-serve renewal infrastructure from zero</h3>
+              <p class="case__desc">How I designed a product-led monetisation system serving</p>
+            </div>
+            <div class="case__results">
+              <h4 class="case__results-title">Results</h4>
+              <p class="case__desc">Results to come</p>
+            </div>
+          </div>
+        </li>
+        <li class="case" data-case>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__body">
+            <div class="case__intro">
+              <p class="case__meta"><span class="case__label">Next project</span><span class="case__date">—</span></p>
+              <h3 class="case__title">Case study placeholder</h3>
+              <p class="case__desc">A short line about the project, the problem and your part in it.</p>
+            </div>
+            <div class="case__results">
+              <h4 class="case__results-title">Results</h4>
+              <p class="case__desc">Results to come</p>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- About: a white sheet. Text on the left; the photo, printed grey and multiplied onto
+         the sheet, on the right, with green record grooves running behind both.
+         It arrives in steps (main.js): a white circle opens where the grooves sit, the
+         grooves fade in from the centre out, then the circle grows into the whole sheet and
+         the text and photo come in. On wide screens it is pinned while that plays.
+         Layout follows the 15 years sheet: the design (1311 × 944) scaled to fit the screen
+         and centred when there is room; a single column on narrow or portrait screens. -->
+    <section class="story" id="about" aria-labelledby="story-title">
+      <div class="story__pin">
+      <div class="story__sheet" data-story-sheet>
+        <h2 class="visually-hidden" id="story-title">About me</h2>
+        <div class="story__content" data-story-content>
+        <!-- Record (Figma: Group 15): grooves, label and two solid quarter bands, built and
+             animated by main.js like the rings in the hero -->
+        <svg class="story__grooves" viewBox="0 0 482 482" width="482" height="482" fill="none" aria-hidden="true" focusable="false" data-story-grooves></svg>
+        <hr class="story__rule story__rule--top" />
+        <div class="story__text">
+          <p>My design journey began in my teens, dabbling in game design, which led me to pursue Graphic, Web, and UX Design.</p>
+          <p>A career highlight was joining CodeSignal as its founding designer, working alongside Silicon Valley entrepreneurs and learning how digital businesses scale.</p>
+          <p>Since then, I’ve helped startups like Krisp and led design teams at Perkbox.</p>
+          <p>After switching to a Global Talent visa, I’ve been freelancing, focusing on user-centered solutions and design strategy.</p>
+        </div>
+        <div class="story__portrait">
+          <!-- Printed as three ink plates; they slide apart on hover, as in the hero (main.js) -->
+          <img class="story__photo portrait__plate" data-plate="y" src="/assets/about-photo.png" width="1010" height="1248" alt="Vahan in sunglasses, laughing, holding a toddler in a cap" loading="lazy" decoding="async" />
+          <img class="story__photo portrait__plate" data-plate="m" src="/assets/about-photo.png" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
+          <img class="story__photo portrait__plate" data-plate="c" src="/assets/about-photo.png" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
+          <img class="story__wear" src="/assets/photo-wear.png" alt="" loading="lazy" />
+        </div>
+        <hr class="story__rule story__rule--bottom" />
+        </div>
+      </div>
+      </div>
+      <div class="story__spacer" aria-hidden="true"></div>
+    </section>
+
+    <!-- Tape deck: two reels pinned to the viewport edge, driven by scroll (main.js) -->
+    <svg class="deck" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- Reel body from assets/reel-top.svg (disc with window cut-outs, screws, hub) -->
+        <linearGradient id="hub-gradient" x1="34" y1="36" x2="38.4" y2="36" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#C9C9C9" />
+          <stop offset="1" stop-color="#8C8C8C" />
+        </linearGradient>
+        <g id="reel-body">
+          <path d="M36 0C55.8823 0 72 16.1177 72 36C72 55.8823 55.8823 72 36 72C16.1177 72 0 55.8823 0 36C0 16.1177 16.1177 0 36 0ZM39.2812 48.4502C39.1981 47.9201 38.6719 47.5827 38.1445 47.6816C36.7148 47.9498 35.2852 47.9498 33.8555 47.6816C33.3281 47.5827 32.8019 47.9201 32.7188 48.4502L30.1934 64.5537C30.1187 65.0298 30.4324 65.4824 30.9072 65.5645C34.3019 66.1494 37.6971 66.1494 41.0918 65.5645C41.5669 65.4826 41.8813 65.03 41.8066 64.5537L39.2812 48.4502ZM14.1748 16.6943C13.7998 16.3917 13.2518 16.4375 12.9434 16.8076C10.7393 19.455 9.04139 22.3955 7.85059 25.6279C7.68418 26.0801 7.91866 26.5775 8.36816 26.751L23.5771 32.6162C24.0777 32.8092 24.6324 32.5226 24.8105 32.0166C25.2932 30.6444 26.008 29.4058 26.9551 28.3018C27.3044 27.8945 27.2758 27.2707 26.8584 26.9336L14.1748 16.6943ZM59.0566 16.8076C58.7482 16.4375 58.2002 16.3918 57.8252 16.6943L45.1416 26.9336C44.7241 27.2707 44.6956 27.8945 45.0449 28.3018C45.992 29.4058 46.7068 30.6445 47.1895 32.0166C47.3677 32.5225 47.9223 32.8092 48.4229 32.6162L63.6318 26.751C64.0812 26.5774 64.3158 26.08 64.1494 25.6279C62.9586 22.3955 61.2607 19.455 59.0566 16.8076Z" fill="#F9F9F9" />
+          <circle cx="36.1" cy="43.7942" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5" />
+          <path d="M35 43.794H36.2M35.6 43.194V44.394" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A" />
+          <circle cx="36.1" cy="36" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5" />
+          <path d="M35 36H36.2M35.6 35.4V36.6" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A" />
+          <circle cx="36.1" cy="28.2058" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5" />
+          <path d="M35 28.206H36.2M35.6 27.606V28.806" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A" />
+          <path d="M35.944 38V39.4M34.212 35L33 34.3M37.676 35L38.888 34.3" stroke-width="0.45" stroke-linecap="round" stroke="#6E6E6E" />
+          <circle cx="36.2" cy="36" r="2.05" fill="url(#hub-gradient)" stroke-width="0.3" stroke="#5A5A5A" />
+          <circle cx="36.1" cy="36" r="1.225" fill="#F9F9F9" stroke-width="0.25" stroke="#5A5A5A" />
+        </g>
+        <!-- Top reel: light flanges and centre label from Figma (Reel / Orange label); its
+             windows are open so the live tape pack drawn by main.js shows through -->
+        <g id="reel-body-top" transform="scale(0.36)">
+        <path d="M4 100C4 112.607 6.48311 125.09 11.3076 136.738C16.132 148.385 23.2033 158.968 32.1177 167.882C41.0322 176.797 51.6151 183.868 63.2624 188.692C74.9096 193.517 87.3931 196 100 196C112.607 196 125.09 193.517 136.738 188.692C148.385 183.868 158.968 176.797 167.882 167.882C176.797 158.968 183.868 148.385 188.692 136.738C193.517 125.09 196 112.607 196 100C196 87.3931 193.517 74.9096 188.692 63.2624C183.868 51.6151 176.797 41.0322 167.882 32.1177C158.968 23.2033 148.385 16.132 136.738 11.3076C125.09 6.48311 112.607 4 100 4C87.3931 4 74.9096 6.48311 63.2624 11.3076C51.6151 16.132 41.0322 23.2033 32.1177 32.1177C23.2033 41.0322 16.132 51.6151 11.3076 63.2624C6.48311 74.9096 4 87.3931 4 100ZM115 29.328C115 23.0904 120.677 18.3457 126.594 20.3204C134.322 22.8997 141.655 26.5965 148.352 31.3107C158.324 38.3301 166.648 47.4365 172.746 57.9973C178.844 68.5581 182.569 80.32 183.663 92.4657C184.361 100.223 183.976 108.018 182.535 115.63C181.258 122.371 173.612 125.174 167.669 121.744L134.551 102.628C133.575 102.065 133.008 101.001 133.004 99.8735C132.981 94.1352 131.461 88.4904 128.581 83.5029C125.701 78.5154 121.571 74.3781 116.613 71.4901C115.638 70.9226 115 69.9002 115 68.7726V29.328ZM147.485 144.738C156.127 149.728 158.144 161.449 150.136 167.405C145.524 170.836 140.558 173.795 135.312 176.226C124.246 181.353 112.196 184.008 100 184.008C87.804 184.008 75.7544 181.353 64.6884 176.226C59.4417 173.795 54.4759 170.836 49.8635 167.405C41.8564 161.449 43.8729 149.728 52.5154 144.738L80.4487 128.609C81.4253 128.045 82.6299 128.087 83.6086 128.647C88.59 131.498 94.2393 133.005 100 133.005C105.761 133.005 111.41 131.498 116.391 128.647C117.37 128.087 118.575 128.045 119.551 128.609L147.485 144.738ZM37.5177 118.75C28.8741 123.739 17.7154 119.624 16.5617 109.711C15.8973 104.002 15.8186 98.2234 16.3371 92.4657C17.431 80.32 21.1562 68.5581 27.254 57.9973C33.3519 47.4365 41.676 38.3301 51.6481 31.3107C56.3752 27.9833 61.4189 25.1627 66.6948 22.8842C75.8572 18.9273 85 26.5346 85 36.5148V68.7726C85 69.9002 84.3617 70.9226 83.3873 71.4901C78.4288 74.3781 74.2991 78.5154 71.4189 83.5029C68.5386 88.4904 67.0192 94.1352 66.9962 99.8735C66.9917 101.001 66.4253 102.065 65.4488 102.628L37.5177 118.75Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+        <path d="M118.212 21.2504C122.345 18.0372 127.968 16.8705 133.544 19.185C139.457 21.6392 145.1 24.7419 150.366 28.4486C160.754 35.7605 169.425 45.2466 175.777 56.2475C182.129 67.2482 186.009 79.5001 187.148 92.1518C187.726 98.566 187.592 105.006 186.762 111.354C185.978 117.34 182.157 121.626 177.309 123.599C172.518 125.548 166.747 125.252 161.771 122.38L131.21 104.742C130.071 104.084 129.397 102.843 129.465 101.53C129.759 95.8402 128.399 90.1869 125.55 85.2533C122.701 80.3198 118.484 76.3168 113.409 73.7279C112.237 73.1301 111.5 71.9252 111.5 70.6098V35.3168C111.5 29.5709 114.129 24.4248 118.212 21.2504ZM118.5 68.5404C123.928 71.7312 128.451 76.2783 131.612 81.7523C134.773 87.2262 136.45 93.4161 136.501 99.7123L165.27 116.318C168.396 118.122 171.904 118.24 174.67 117.115C177.377 116.013 179.391 113.736 179.821 110.446C180.586 104.605 180.708 98.6808 180.177 92.7797C179.129 81.1401 175.559 69.8682 169.715 59.7475C163.871 49.6267 155.894 40.9001 146.337 34.1732C141.492 30.763 136.3 27.9077 130.86 25.6498C127.795 24.3776 124.817 24.9825 122.509 26.7768C120.151 28.6098 118.5 31.7066 118.5 35.3168V68.5404Z" fill="#EBE5E3"/>
+        <path d="M120.35 23.6494C123.939 20.8723 128.745 19.9122 133.543 21.9844C138.856 24.2795 143.936 27.1211 148.696 30.4727C158.739 37.5434 167.123 46.7164 173.265 57.3545C179.406 67.9926 183.157 79.8407 184.259 92.0752C184.781 97.8752 184.702 103.697 184.033 109.447C183.429 114.639 180.194 118.322 175.994 120.042C171.805 121.758 166.66 121.523 162.18 118.937L132.659 101.895C132.464 101.782 132.349 101.569 132.36 101.344C132.683 95.094 131.19 88.8842 128.062 83.4648C124.932 78.0453 120.301 73.6476 114.728 70.8037C114.527 70.7012 114.4 70.495 114.4 70.2695V36.165C114.401 30.9922 116.77 26.4193 120.35 23.6494ZM115.6 69.9053C121.234 72.8583 125.917 77.3515 129.101 82.8652C132.284 88.3787 133.833 94.6807 133.574 101.037L162.779 117.897C166.943 120.301 171.699 120.504 175.539 118.932C179.368 117.363 182.291 114.031 182.841 109.309C183.5 103.64 183.578 97.9004 183.063 92.1826C181.977 80.1218 178.279 68.4421 172.226 57.9551C166.171 47.4679 157.906 38.4246 148.006 31.4541C143.313 28.15 138.305 25.3485 133.067 23.0859C128.703 21.2008 124.357 22.0666 121.084 24.5986C117.802 27.1379 115.6 31.358 115.6 36.165V69.9053Z" fill="#D9CBC4" fill-opacity="0.55"/>
+        <path d="M116.266 124.628C117.334 124.036 118.642 124.042 119.71 124.659L149.234 141.707C154.48 144.735 157.791 149.85 158.523 155.238C159.263 160.694 157.334 166.413 152.226 170.213C147.421 173.787 142.248 176.87 136.783 179.402C125.256 184.742 112.704 187.508 100 187.508C87.296 187.508 74.7439 184.742 63.2169 179.402C57.7516 176.87 52.579 173.788 47.7745 170.213C42.6661 166.413 40.7369 160.694 41.4776 155.238C42.2091 149.85 45.5206 144.735 50.7657 141.707L80.2901 124.659L80.5069 124.544C81.6046 124.008 82.9099 124.083 83.9444 124.753C88.7249 127.855 94.3018 129.505 100 129.505C105.698 129.505 111.274 127.855 116.055 124.753L116.266 124.628ZM118.001 131.755C112.523 134.862 106.323 136.505 100 136.505C93.6774 136.505 87.4768 134.862 81.9981 131.755L54.2657 147.769C50.8685 149.731 48.8498 152.971 48.4141 156.18C47.9878 159.321 49.0536 162.441 51.9522 164.597C56.3723 167.885 61.1313 170.721 66.1593 173.05C76.7642 177.964 88.3123 180.508 100 180.508C111.688 180.508 123.235 177.963 133.84 173.05C138.868 170.721 143.628 167.885 148.048 164.597C150.946 162.441 152.012 159.321 151.586 156.18C151.15 152.971 149.132 149.731 145.734 147.769L118.001 131.755Z" fill="#EBE5E3"/>
+        <path d="M117.707 127.146C117.883 127.064 118.089 127.072 118.26 127.17L147.784 144.218C152.264 146.805 155.04 151.143 155.649 155.628C156.259 160.125 154.687 164.767 150.494 167.886C145.849 171.342 140.848 174.322 135.564 176.77C124.419 181.934 112.283 184.608 100 184.608C87.7171 184.608 75.5815 181.933 64.4366 176.77C59.1525 174.322 54.1502 171.342 49.505 167.886C45.3123 164.767 43.7412 160.125 44.3516 155.628C44.9605 151.143 47.7363 146.805 52.2159 144.218L81.7403 127.17L81.8155 127.133C81.9952 127.061 82.2008 127.08 82.3663 127.187C87.6167 130.593 93.7416 132.406 100 132.406C106.259 132.406 112.383 130.593 117.634 127.187L117.707 127.146ZM117.975 128.391C112.6 131.795 106.367 133.605 100 133.605C93.6327 133.605 87.3997 131.795 82.0245 128.391L52.8155 145.257C48.6527 147.661 46.0984 151.678 45.5401 155.79C44.9835 159.89 46.4077 164.086 50.2218 166.923C54.8011 170.33 59.7314 173.268 64.9405 175.681C75.9275 180.771 87.8912 183.409 100 183.409C112.109 183.409 124.073 180.771 135.06 175.681C140.269 173.268 145.199 170.33 149.778 166.923C153.592 164.086 155.017 159.89 154.46 155.79C153.902 151.678 151.347 147.661 147.185 145.257L117.975 128.391Z" fill="#D9CBC4" fill-opacity="0.55"/>
+        <path d="M81.4995 36.515C81.4995 32.5919 79.7028 29.2237 77.1411 27.2416C74.634 25.3017 71.3995 24.6646 68.0825 26.0971C63.0264 28.2806 58.1927 30.9845 53.6626 34.1732C44.1061 40.9001 36.1284 49.6268 30.2847 59.7475C24.441 69.8682 20.871 81.1401 19.8228 92.7797C19.3258 98.2975 19.4019 103.835 20.0386 109.306C20.4563 112.895 22.6246 115.378 25.5581 116.579C28.5552 117.807 32.3705 117.68 35.7681 115.719L63.4976 99.7133C63.548 93.4168 65.2269 87.2265 68.3882 81.7523C71.5493 76.2785 76.0715 71.7311 81.4995 68.5404V36.515ZM88.4995 70.6098C88.4995 71.9253 87.7622 73.1301 86.5903 73.7279C81.5155 76.3168 77.2988 80.3198 74.4497 85.2533C71.6007 90.1868 70.2415 95.8402 70.5357 101.53C70.6034 102.843 69.9287 104.084 68.7896 104.742L39.2671 121.782C34.0214 124.809 27.9361 125.118 22.9048 123.057C17.8097 120.97 13.8216 116.44 13.0855 110.116C12.3934 104.169 12.311 98.1494 12.8511 92.1518C13.9905 79.5 17.8713 67.2483 24.2232 56.2475C30.575 45.2467 39.2458 35.7605 49.6333 28.4486C54.5573 24.9826 59.8114 22.0447 65.3071 19.6713C71.1524 17.1469 77.0705 18.3351 81.4253 21.7045C85.7257 25.0319 88.4995 30.4579 88.4995 36.515V70.6098Z" fill="#EBE5E3"/>
+        <path d="M84.3999 36.515C84.3999 31.7079 82.1983 27.4871 78.9165 24.9477C75.644 22.4155 71.2975 21.5503 66.9331 23.435C61.6949 25.6972 56.6869 28.4976 51.9937 31.8012C42.0929 38.7703 33.8282 47.812 27.7739 58.2973C21.7197 68.7826 18.0211 80.461 16.9351 92.5199C16.4203 98.2363 16.4981 103.973 17.1577 109.641C17.7073 114.363 20.6295 117.695 24.4585 119.263C28.2984 120.836 33.054 120.633 37.2173 118.23L66.4243 101.372C66.1656 95.0169 67.7154 88.7152 70.8989 83.2025C74.0825 77.6899 78.7658 73.198 84.3999 70.2455V36.515ZM85.6001 70.6098C85.6001 70.8353 85.4738 71.0424 85.273 71.1449C79.6992 73.9883 75.0672 78.3846 71.938 83.8031C68.809 89.2216 67.3161 95.4304 67.6392 101.679C67.6508 101.904 67.5355 102.117 67.3403 102.23L37.8179 119.27C33.3377 121.856 28.1921 122.089 24.0034 120.373C19.8039 118.653 16.5695 114.971 15.9653 109.78C15.2962 104.03 15.2175 98.2102 15.7398 92.4115C16.8414 80.1792 20.5936 68.3338 26.7349 57.6977C32.8763 47.0614 41.2599 37.8892 51.3032 30.8197C56.0638 27.4688 61.1432 24.6281 66.4566 22.3334C71.2544 20.2614 76.0615 21.2212 79.6509 23.9984C83.2308 26.7685 85.6001 31.3421 85.6001 36.515V70.6098Z" fill="#D9CBC4" fill-opacity="0.55"/>
+        <g>
+        <path d="M58.2785 117.737C57.8642 117.019 56.9469 116.774 56.2294 117.188L27.6506 133.688C26.9331 134.102 26.6873 135.019 27.1015 135.737L32.6015 145.263C33.0158 145.981 33.9331 146.226 34.6506 145.812L63.2294 129.312C63.9469 128.898 64.1927 127.981 63.7785 127.263L58.2785 117.737ZM64.6445 126.763C65.3348 127.959 64.9252 129.488 63.7294 130.178L35.1506 146.678C33.9549 147.369 32.4259 146.959 31.7355 145.763L26.2355 136.237C25.5452 135.041 25.9549 133.512 27.1506 132.822L55.7294 116.322C56.9252 115.631 58.4541 116.041 59.1445 117.237L64.6445 126.763Z" fill="#C4C4C4"/>
+        </g>
+        <path d="M100 129C116.016 129 129 116.016 129 100C129 83.9837 116.016 71 100 71C83.9837 71 71 83.9837 71 100C71 116.016 83.9837 129 100 129Z" fill="white"/>
+        <path d="M100 85.0559C103.112 85.0559 106.147 86.0272 108.681 87.8342C111.214 89.6413 113.121 92.1945 114.135 95.137C115.148 98.0795 115.218 101.265 114.335 104.249C113.452 107.234 111.659 109.868 109.207 111.784C109.011 111.937 108.728 111.903 108.575 111.707C108.422 111.511 108.458 111.229 108.653 111.075C110.957 109.274 112.642 106.799 113.473 103.994C114.303 101.19 114.237 98.1954 113.284 95.4299C112.332 92.6647 110.539 90.2659 108.158 88.5676C105.777 86.8693 102.925 85.9563 100 85.9563C97.0751 85.9563 94.2231 86.8693 91.8418 88.5676C89.4606 90.2659 87.6684 92.6647 86.7158 95.4299C85.7632 98.1954 85.6972 101.19 86.5273 103.994C87.3575 106.799 89.0425 109.274 91.3467 111.075C91.5425 111.229 91.5778 111.511 91.4248 111.707C91.2717 111.903 90.9888 111.937 90.793 111.784C88.341 109.868 86.5484 107.234 85.665 104.249C84.7817 101.265 84.8516 98.0795 85.8652 95.137C86.8789 92.1945 88.7855 89.6413 91.3193 87.8342C93.8531 86.0272 96.8878 85.0559 100 85.0559Z" fill="#C4C4C4"/>
+        <path d="M100 82.0464C103.738 82.0464 107.382 83.2137 110.425 85.3843C113.467 87.5549 115.756 90.6209 116.973 94.1548C118.189 97.6889 118.272 101.515 117.21 105.098C116.148 108.682 113.993 111.845 111.047 114.145C110.851 114.298 110.568 114.263 110.415 114.067C110.262 113.871 110.297 113.588 110.493 113.435C113.291 111.25 115.338 108.246 116.347 104.842C117.356 101.439 117.277 97.8047 116.122 94.4478C114.967 91.091 112.792 88.1785 109.902 86.1167C107.012 84.0549 103.55 82.9468 100 82.9468C96.4498 82.9468 92.9878 84.0549 90.0977 86.1167C87.2077 88.1785 85.0333 91.091 83.8779 94.4478C82.7226 97.8047 82.6443 101.439 83.6533 104.842C84.6624 108.246 86.7087 111.25 89.5068 113.435C89.7027 113.588 89.7378 113.871 89.585 114.067C89.4321 114.263 89.149 114.298 88.9531 114.145C86.0072 111.845 83.8524 108.682 82.79 105.098C81.7278 101.515 81.8111 97.6889 83.0273 94.1548C84.2437 90.6209 86.5327 87.5549 89.5752 85.3843C92.6179 83.2137 96.2624 82.0464 100 82.0464Z" fill="#C4C4C4"/>
+        <path d="M100 79.0448C104.362 79.0448 108.615 80.4063 112.166 82.9393C115.717 85.4722 118.389 89.0505 119.809 93.1746C121.229 97.2989 121.326 101.764 120.087 105.946C118.848 110.128 116.335 113.82 112.897 116.505C112.702 116.658 112.419 116.622 112.266 116.427C112.113 116.231 112.147 115.949 112.343 115.796C115.632 113.226 118.038 109.693 119.224 105.69C120.409 101.688 120.317 97.4147 118.958 93.4676C117.599 89.5206 115.042 86.0959 111.644 83.6717C108.245 81.2475 104.174 79.9451 100 79.9451C95.8255 79.9451 91.7549 81.2475 88.3564 83.6717C84.958 86.0959 82.401 89.5206 81.042 93.4676C79.683 97.4147 79.5906 101.688 80.7764 105.69C81.9622 109.693 84.3675 113.226 87.6572 115.796C87.8528 115.949 87.8872 116.231 87.7344 116.427C87.5814 116.622 87.2984 116.658 87.1025 116.505C83.6653 113.82 81.1521 110.128 79.9131 105.946C78.674 101.764 78.7715 97.2989 80.1914 93.1746C81.6114 89.0505 84.2831 85.4722 87.834 82.9393C91.385 80.4063 95.6382 79.0448 100 79.0448Z" fill="#C4C4C4"/>
+        <path d="M100 76.0531C104.986 76.0531 109.848 77.6099 113.907 80.5052C117.966 83.4005 121.021 87.4902 122.645 92.2044C124.268 96.9188 124.38 102.023 122.964 106.804C121.548 111.585 118.676 115.804 114.747 118.874C114.551 119.027 114.268 118.993 114.115 118.797C113.962 118.601 113.998 118.318 114.193 118.165C117.974 115.211 120.739 111.149 122.102 106.548C123.464 101.947 123.357 97.0347 121.794 92.4974C120.231 87.9603 117.291 84.0241 113.385 81.2376C109.478 78.4511 104.799 76.9535 100 76.9535C95.2012 76.9535 90.5221 78.4511 86.6152 81.2376C82.7085 84.0241 79.7686 87.9603 78.2061 92.4974C76.6435 97.0347 76.5359 101.947 77.8984 106.548C79.261 111.149 82.0256 115.211 85.8066 118.165C86.0025 118.318 86.0378 118.601 85.8848 118.797C85.7317 118.993 85.4488 119.027 85.2529 118.874C81.3243 115.804 78.4519 111.585 77.0361 106.804C75.6204 102.023 75.7319 96.9188 77.3555 92.2044C78.9791 87.4902 82.0336 83.4005 86.0928 80.5052C90.1521 77.6099 95.0139 76.0531 100 76.0531Z" fill="#C4C4C4"/>
+        <path d="M100 73.5537C105.506 73.5537 110.875 75.2724 115.358 78.4697C119.841 81.6672 123.216 86.1843 125.009 91.3906C126.802 96.597 126.925 102.234 125.361 107.514C123.798 112.794 120.626 117.454 116.287 120.845C116.091 120.998 115.808 120.963 115.655 120.768C115.502 120.572 115.537 120.289 115.732 120.136C119.924 116.86 122.989 112.358 124.499 107.258C126.009 102.158 125.889 96.7128 124.157 91.6836C122.425 86.6545 119.166 82.2917 114.836 79.2031C110.505 76.1144 105.319 74.4541 100 74.4541C94.6808 74.4541 89.4946 76.1144 85.1641 79.2031C80.8337 82.2917 77.5749 86.6545 75.8428 91.6836C74.1107 96.7128 73.9909 102.158 75.501 107.258C77.0112 112.358 80.0765 116.86 84.2676 120.136C84.463 120.289 84.4976 120.572 84.3447 120.768C84.1917 120.963 83.9086 120.998 83.7129 120.845C79.3742 117.454 76.2021 112.794 74.6387 107.514C73.0753 102.234 73.1981 96.597 74.9912 91.3906C76.7843 86.1843 80.1586 81.6672 84.6416 78.4697C89.1246 75.2724 94.4936 73.5537 100 73.5537Z" fill="#C4C4C4"/>
+        <path d="M100 111.5C106.351 111.5 111.5 106.351 111.5 100C111.5 93.6487 106.351 88.5 100 88.5C93.6487 88.5 88.5 93.6487 88.5 100C88.5 106.351 93.6487 111.5 100 111.5Z" fill="#EFE7DA"/>
+        <path d="M100 97.7C101.602 97.7 102.9 96.4016 102.9 94.8C102.9 93.1984 101.602 91.9 100 91.9C98.3984 91.9 97.1 93.1984 97.1 94.8C97.1 96.4016 98.3984 97.7 100 97.7Z" fill="#9A8576"/>
+        <path d="M104.5 105.5C106.102 105.5 107.4 104.202 107.4 102.6C107.4 100.998 106.102 99.7 104.5 99.7C102.898 99.7 101.6 100.998 101.6 102.6C101.6 104.202 102.898 105.5 104.5 105.5Z" fill="#9A8576"/>
+        <path d="M95.5 105.5C97.1016 105.5 98.4 104.202 98.4 102.6C98.4 100.998 97.1016 99.7 95.5 99.7C93.8984 99.7 92.6 100.998 92.6 102.6C92.6 104.202 93.8984 105.5 95.5 105.5Z" fill="#9A8576"/>
+        <path d="M100 105.6C103.093 105.6 105.6 103.093 105.6 100C105.6 96.9072 103.093 94.4 100 94.4C96.9072 94.4 94.4 96.9072 94.4 100C94.4 103.093 96.9072 105.6 100 105.6Z" fill="#9A8576"/>
+        <path d="M100 104V110" stroke-width="2.4" stroke-linecap="round" stroke="#9A8576"/>
+        <path d="M100 102.2C101.215 102.2 102.2 101.215 102.2 100C102.2 98.785 101.215 97.8 100 97.8C98.785 97.8 97.8 98.785 97.8 100C97.8 101.215 98.785 102.2 100 102.2Z" fill="#5B4A3F"/>
+        </g>
+      </defs>
+
+      <path class="deck__tape" data-tape />
+      <!-- Picker: 15×48 pill at x=2; inset 0.5 so its 1px outline sits inside, as in Figma -->
+      <rect class="deck__picker" x="2.5" width="14" height="47" rx="7" data-picker />
+
+      <g data-reel="top">
+        <g class="deck__pack" data-pack></g>
+        <use href="#reel-body-top" data-body />
+      </g>
+      <g data-reel="bottom">
+        <g class="deck__pack" data-pack></g>
+        <use href="#reel-body" data-body />
+      </g>
+    </svg>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

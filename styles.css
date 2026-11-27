@@ -1,0 +1,1403 @@
+:root {
+  --color-bg: #a1ff82;
+  --color-ink: #000;
+  --color-highlight: #fff;
+  --color-column: rgba(0, 0, 0, 0.04);
+  --color-cell-border: #80ec5c;
+  --color-tape: #515151;
+
+  /* Black side frame, then the grid: 12 fluid columns with 14px gutters and a 14px
+     margin inside the green (margin = gutter) */
+  /* Sheets are at most 1400px wide: up to 1529px screens the frame is 90 / 39px (wider on
+     the left, where the tape deck sits); wider screens centre the sheet */
+  --sheet-max: 1400px;
+  --frame-left: max(90px, calc((100vw - var(--sheet-max)) / 2));
+  --frame-side: max(39px, calc(100vw - var(--sheet-max) - var(--frame-left)));
+  /* Grid edges follow the sheet: the left one sits 37px left of the sheet (so column 3 +
+     87px lands on the content edge), the right one a gutter inside it */
+  --grid-left: calc(var(--frame-left) - 37px);
+  --grid-right: calc(var(--frame-side) + var(--grid-gap));
+  --grid-gap: 14px;
+  --grid-columns: 12;
+  /* Black frame around the green area */
+  --frame-top: 40px;
+  --frame-bottom: 40px;
+
+  /* Padding inside the green area, measured to the content: the logo's top sits 48px
+     below the green's top edge and the bottom rule 128px above its bottom edge (at
+     1024px tall; both shrink in proportion on shorter screens). */
+  --pad-top: min(48px, 4.69vh);
+  --pad-bottom: min(128px, 12.5vh);
+
+  /* The outlined rows stretch so the content lands exactly on that padding. Content is
+     placed relative to the rows: the logo is 0.59 of a row into row 1 and the bottom
+     rule ends 0.58 of a row (+2px) into row 5, so logo-top → rule = 3.99 rows + 4 gaps. */
+  --rows: 6;
+  /* screen height ÷ 1024, capped at 1 (set by main.js) — scales the rings and bio */
+  --vscale: 1;
+  --row-height: calc((100vh - var(--frame-top) - var(--frame-bottom) - var(--pad-top) - var(--pad-bottom) - 4 * var(--grid-gap) - 2px) / 3.9901);
+  /* Offsets inside a row are fractions of the row (design row = 144px), so the
+     composition keeps its vertical proportions on any screen height */
+  --row-pitch: calc(var(--row-height) + var(--grid-gap));
+  --grid-top: calc(var(--frame-top) + var(--pad-top) - var(--row-height) * 0.59);
+
+  --font-display: "Clash Display", system-ui, sans-serif;
+
+  /* Printed card stock, shared by the green hero and the white About sheet: tiny light
+     dust specks, and fine embossed paper grain (blended soft-light over the card colour) */
+  --paper-dust: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.3' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .97 0 0 0 0 .97 0 0 0 0 .9 7 0 0 0 -5.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='p' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .45' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.4' diffuseConstant='.59' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: #090909;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+}
+
+
+
+/* ---------- Stage: the green box, pinned to the screen ----------
+   Printed card stock: tiny light dust specks and fine embossed paper grain (soft-light
+   over the green); edge wear is drawn by ::before. main.js shrinks it as you scroll. */
+.stage {
+  position: fixed;
+  top: var(--frame-top);
+  left: var(--frame-left);
+  right: var(--frame-side);
+  bottom: var(--frame-bottom);
+  z-index: 3;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  background-color: var(--color-bg);
+  background-image: var(--paper-dust), var(--paper-grain);
+  background-blend-mode: normal, soft-light;
+}
+
+/* Wear: the exact damage overlay used on the photo (assets/photo-wear.png: scratched and
+   chipped edges, ripped-tape marks, scuffs), stretched over the whole card */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/assets/photo-wear.png") 0 0 / 100% 100% no-repeat;
+  opacity: var(--wear, 1); /* fades as the hero turns into the black About sheet */
+  pointer-events: none;
+}
+
+/* ---------- Sheet shadow ----------
+   A soft shadow behind the stage on the dark background. main.js gives it the stage's
+   transform and clip (offset down-right), so it follows the sheet as it shrinks. */
+.sheet-layer {
+  position: fixed;
+  top: var(--frame-top);
+  left: var(--frame-left);
+  right: var(--frame-side);
+  bottom: var(--frame-bottom);
+  z-index: 2;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.sheet-layer > span {
+  position: absolute;
+  inset: 0;
+}
+
+.sheet-layer--shadow {
+  transform: translate(7px, 16px);
+  filter: blur(14px);
+}
+
+.sheet-layer--shadow > span {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* Content layers (fade out as the box shrinks) */
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.layer a {
+  pointer-events: auto;
+}
+
+/* ---------- Page & column math ---------- */
+
+/* The page keeps full-screen coordinates (offset by the frame), so every position
+   below matches the design */
+.page,
+.chrome {
+
+  /* Column width / track (column + gutter), resolved against the page width */
+  --col: calc((100% - var(--grid-left) - var(--grid-right) - 11 * var(--grid-gap)) / 12);
+  --track: calc(var(--col) + var(--grid-gap));
+
+  /* Content edge: column 3 start + 107.34px (= 385px at 1440 wide) */
+  --content-left: calc(var(--grid-left) + 2 * var(--track) + 107.34px); /* 295px into the sheet at 1440 */
+}
+
+.page {
+  position: absolute;
+  top: calc(-1 * var(--frame-top));
+  left: calc(-1 * var(--frame-left));
+  width: calc(100% + var(--frame-left) + var(--frame-side));
+  height: calc(100% + var(--frame-top) + var(--frame-bottom));
+}
+
+/* Logo and menu: fixed on top, never move */
+.chrome {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  color: var(--color-ink);
+  transition: color 0.3s ease;
+}
+
+/* Once the green box moves away, the logo and menu turn white so they stay visible */
+.chrome.is-light {
+  color: #fff;
+}
+
+.chrome.is-light .nav__link:hover,
+.chrome.is-light .nav__link:focus-visible {
+  color: var(--color-bg);
+}
+
+.chrome a {
+  pointer-events: auto;
+}
+
+/* the section on screen: filled white, ink label (Figma: Work frame) */
+.nav__link {
+  transition: background-color 0.3s ease, color 0.3s ease, padding 0.3s ease;
+}
+
+.chrome .nav__link.is-active,
+.chrome .nav__link.is-active:hover,
+.chrome .nav__link.is-active:focus-visible {
+  padding-left: 10px;
+  padding-right: 10px;
+  background: #fff;
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* on a light sheet (logo and menu dark) the active item is filled black instead */
+.chrome:not(.is-light) .nav__link.is-active,
+.chrome:not(.is-light) .nav__link.is-active:hover,
+.chrome:not(.is-light) .nav__link.is-active:focus-visible {
+  background: var(--color-ink);
+  color: #fff;
+  font-weight: 400;
+}
+
+/* ---------- Grid layers ---------- */
+
+.grid {
+  position: absolute;
+  left: var(--grid-left);
+  right: var(--grid-right);
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  gap: var(--grid-gap);
+}
+
+.grid--columns {
+  top: 0;
+  bottom: 0;
+}
+
+.grid--columns > span {
+  background: var(--color-column);
+}
+
+.grid--cells,
+.grid--media {
+  top: var(--grid-top);
+  grid-auto-rows: var(--row-height);
+}
+
+.grid--cells > span {
+  grid-column: span 2;
+  border: 1px solid var(--color-cell-border);
+}
+
+/* Visible grid hidden for now (trying a quieter background; the layout still uses the
+   same columns and rows). Delete this rule to bring the stripes and cells back. */
+.grid--columns,
+.grid--cells {
+  display: none;
+}
+
+.grid--media,
+.grid--rings {
+  pointer-events: none;
+}
+
+.grid--rings {
+  top: var(--grid-top);
+  grid-auto-rows: var(--row-height);
+}
+
+/* Ring graphic (radius 338.5): centred 187.4px left of the portrait and 31.3px above its
+   top, so it sits behind the headline and bio, as in the design */
+.roll-anchor {
+  position: relative;
+  grid-column: 9 / span 3;
+  grid-row: 4 / span 2;
+}
+
+.roll {
+  position: absolute;
+  left: calc(-112.4px * var(--vscale) - 338.5px);
+  top: calc(-31.3px * var(--vscale) - 338.5px);
+  transform: scale(var(--vscale));
+  overflow: visible;
+}
+
+.roll path {
+  fill: rgba(255, 255, 255, 0.55); /* overlapping pieces stack to ~0.8, so they read brighter */
+}
+
+.portrait {
+  position: relative;
+  top: calc(var(--row-height) * 0.5007); /* 89px below row 3 */
+  left: 24.33px; /* ends with the rules */
+  width: calc(100% + 14.01px); /* 337px at 1440 wide; ends with the rules */
+  grid-column: 9 / span 3;
+  grid-row: 3 / span 2;
+}
+
+.portrait__photo {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%; /* keeps the face in frame when rows get shorter */
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+}
+
+/* Ink plates: each keeps one channel of the grey photo; multiplied together (and onto the
+   green) they print the same image as one grey photo. main.js offsets and blurs them. */
+.portrait__plate {
+  --plate-blur: 0px;
+}
+
+.portrait__plate[data-plate="c"] { filter: grayscale(1) url(#plate-c) blur(var(--plate-blur)); }
+.portrait__plate[data-plate="m"] { filter: grayscale(1) url(#plate-m) blur(var(--plate-blur)); }
+.portrait__plate[data-plate="y"] { filter: grayscale(1) url(#plate-y) blur(var(--plate-blur)); }
+
+/* Scuffs and chipped edges on top of the photo (pale card showing through the print) */
+.portrait__wear {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Content ---------- */
+
+.logo {
+  position: absolute;
+  top: calc(var(--grid-top) + var(--row-height) * 0.59); /* row 1 */
+  left: calc(var(--frame-left) + 40px);
+  display: block;
+  width: 98.948px;
+  height: 31.299px;
+  /* drawn from the logo file as a mask, so it takes the chrome colour */
+  color: inherit;
+  background: currentColor;
+  -webkit-mask: url("/assets/logo.svg") no-repeat center / contain;
+  mask: url("/assets/logo.svg") no-repeat center / contain;
+}
+
+.logo img {
+  opacity: 0;
+}
+
+.nav {
+  position: absolute;
+  top: calc(var(--grid-top) + var(--row-pitch) - 2.47px); /* row 2, 53.23px under the logo */
+  left: calc(var(--frame-left) + 40px);
+  width: calc(2 * var(--col) + var(--grid-gap) - 35.66px); /* 175px at 1440 wide */
+  display: flex;
+  flex-direction: column;
+}
+
+.nav__link {
+  display: flex;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 0.5px solid currentColor;
+  color: inherit;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.nav__link:first-child {
+  border-top: 5px solid currentColor;
+}
+
+.nav__link:hover,
+.nav__link:focus-visible {
+  color: var(--color-highlight);
+}
+
+.rule {
+  position: absolute;
+  left: var(--content-left);
+  margin: 0;
+  border: 0;
+  background: var(--color-ink);
+}
+
+/* Top rule runs to the end of column 11 (the portrait's right edge) */
+.rule--top {
+  top: calc(var(--grid-top) + var(--row-pitch) - 1px - var(--row-height) * 0.0169); /* row 2 */
+  height: 5px;
+  width: calc(8 * var(--track) + var(--col) - 68.67px); /* 928px at 1440 */
+}
+
+/* Headline: "Hello, I'm Vahan" over "Product designer and builder", one line each at
+   67px, running the width of the rules (line boxes match Figma's "normal" line height).
+   On phones the lines break (.br-narrow). */
+.headline {
+  position: absolute;
+  top: calc(var(--grid-top) + var(--row-pitch) + var(--row-height) * 0.1631); /* row 2 */
+  left: calc(var(--content-left) - 4px); /* optical: the H's side bearing */
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.232;
+  white-space: nowrap;
+}
+
+.headline__line {
+  display: block;
+}
+
+.headline__line {
+  font-size: clamp(32px, min(4.653vw, 6.543vh), 67px);
+  letter-spacing: -0.02em;
+}
+
+.br-narrow { display: none; }
+
+/* Thin rule under the headline */
+.rule--mid {
+  top: calc(var(--grid-top) + 2 * var(--row-pitch) + var(--row-height) * 0.1972); /* row 3 */
+  height: 0.5px;
+  width: calc(6 * var(--track) - 119px); /* 555px at 1440: ends with the bio */
+}
+
+/* Bio: middle column, from just before column 6 to column 9 */
+.bio {
+  position: absolute;
+  top: calc(var(--grid-top) + 2 * var(--row-pitch) + var(--row-height) * 0.6412); /* row 3 */
+  left: calc(var(--grid-left) + 5 * var(--track) - 11.67px);
+  width: calc(3 * var(--track) - 1px); /* 336px at 1440 wide */
+}
+
+/* Bottom line: starts where the thick rule above "Hello" starts and runs to the
+   photo's right edge (end of column 11) */
+.bio-rule {
+  position: absolute;
+  top: calc(var(--grid-top) + 4 * var(--row-pitch) + var(--row-height) * 0.6194); /* row 5 */
+  left: var(--content-left);
+  width: calc(8 * var(--track) + var(--col) - 68.67px); /* 928px at 1440 */
+  height: 0.5px;
+  margin: 0;
+  border: 0;
+  background: var(--color-ink);
+}
+
+.bio p {
+  margin: 0;
+  font-size: calc(28px * var(--vscale));
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.357; /* 38px at 28px */
+}
+
+/* Social icons: in the middle of the composition, over the rings */
+.social {
+  position: absolute;
+  top: calc(var(--grid-top) + 4 * var(--row-pitch) + var(--row-height) * 0.0743); /* row 5 */
+  left: calc(var(--grid-left) + 5 * var(--track) - 2.67px);
+  display: flex;
+  align-items: center;
+  gap: 37px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.social li {
+  line-height: 0;
+}
+
+.social a {
+  display: block;
+}
+
+.social a:hover img,
+.social a:focus-visible img {
+  opacity: 0.7;
+}
+
+/* Download CV: pill on the content edge, level with the icons */
+.cta {
+  position: absolute;
+  top: calc(var(--grid-top) + 4 * var(--row-pitch) + var(--row-height) * 0.0349); /* row 5 */
+  left: var(--content-left);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px 14px 20px;
+  border-radius: 60px;
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 25px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cta:hover,
+.cta:focus-visible {
+  background: #fff;
+  color: var(--color-ink);
+}
+
+.cta:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* ---------- Background glow (canvas drawn by main.js) ----------
+   Soft light on near-black with a halftone dot screen, like a printed photo.
+   The flat colour is the fallback if WebGL isn't available. */
+.glow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- Tape deck (pinned to the viewport's left edge) ---------- */
+
+.deck {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 108px;
+  height: 100vh;
+  height: 100dvh;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* the reels can be grabbed and turned to scroll the page (main.js) */
+.deck__reel {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.deck.is-dragging .deck__reel {
+  cursor: grabbing;
+}
+
+.deck__tape {
+  fill: none;
+  stroke: #656565;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.deck__picker {
+  fill: #656565;
+  stroke: #898c88;
+  stroke-width: 1;
+}
+
+/* Headline melt (main.js): while the mouse is over it, a WebGL canvas draws the text
+   (melting toward the cursor) and the DOM text goes transparent underneath */
+.headline__melt {
+  position: absolute;
+  left: -90px;
+  top: -90px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.headline.is-melting {
+  color: transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- About ----------
+   Pinned for one screen of scroll. A dark sheet in the same frame as the hero; its
+   content is laid out at the Figma size (1311 × 966) and scaled to fit by main.js. */
+/* Pinned behind the hero from the top: the first screen of scroll is the hero turning
+   into this sheet, the next one reveals the words and fans out the graph */
+.about {
+  position: relative;
+  z-index: 1;
+  height: 350vh; /* pinned for 2.5 screens: arrive, read, start to leave (main.js) */
+}
+
+.about__sheet {
+  visibility: hidden;
+}
+
+.about.is-shown .about__sheet {
+  visibility: visible;
+}
+
+.about__pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.about__sheet {
+  position: absolute;
+  top: var(--frame-top);
+  left: var(--frame-left);
+  right: var(--frame-side);
+  bottom: var(--frame-bottom);
+  overflow: hidden;
+  /* solid black (the background glow stays behind it, in the frame); on the way out
+     main.js raises --sheet-fade and the sheet melts into the page */
+  background: rgba(0, 0, 0, calc(1 - var(--sheet-fade, 0)));
+  box-shadow: 7px 16px 28px rgba(0, 0, 0, 0);
+  transition: box-shadow 0.5s ease;
+}
+
+/* the shadow only comes in once the sheet is whole (not while it is still the circle) */
+.about.is-shown .about__sheet {
+  box-shadow: 7px 16px 28px rgba(0, 0, 0, calc(0.7 * (1 - var(--sheet-fade, 0))));
+}
+
+/* same scuffed-tape-box wear as the green card, faint on the black */
+.about__sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/assets/photo-wear.png") 0 0 / 100% 100% no-repeat;
+  opacity: calc(0.2 * (1 - var(--sheet-fade, 0)));
+  pointer-events: none;
+}
+
+.about__content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1311px;
+  height: 966px;
+  transform-origin: 0 0;
+  transform: translateX(var(--about-x, 0px)) scale(var(--about-scale, 1));
+  color: #fff;
+}
+
+.about__block {
+  position: absolute;
+  top: 135px;
+  left: 295px; /* same content edge as the hero */
+  width: 928px;
+  height: 801px; /* bottom rule 935px down the sheet */
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+  border-bottom: 0.5px solid #fff;
+}
+
+.about__rule {
+  flex: none;
+  width: 100%;
+  height: 5px;
+  margin: 0;
+  border: 0;
+  background: #fff;
+}
+
+.about__text {
+  --word: #fff;
+  width: 659px;
+  margin: 0;
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1.479; /* 71px at 48px */
+}
+
+.about__text em {
+  --word: var(--color-bg);
+  font-style: normal;
+}
+
+/* Each word starts as a solid block its own size and colour, and turns into text once
+   the reader scrolls close enough (main.js adds .is-on, in reading order) */
+.word {
+  position: relative;
+  color: transparent;
+  transition: color 0.18s ease;
+}
+
+.word::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.2em;
+  bottom: 0.16em;
+  background: var(--word);
+  transition: opacity 0.18s ease;
+}
+
+.word.is-on {
+  color: var(--word);
+}
+
+.word.is-on::before {
+  opacity: 0;
+}
+
+/* Reel graph: drawn left → right in the SVG, turned upright so the bold reel is at the
+   bottom (left 976, top 185, 300 × 675 in the design) */
+.reel-graph {
+  position: absolute;
+  left: 788.5px;
+  top: 372.5px;
+  width: 675px;
+  height: 300px;
+  transform: rotate(90deg);
+}
+
+.reel-graph__svg {
+  display: block;
+  overflow: visible;
+}
+
+/* ---------- About: fluid layout (narrow or portrait screens) ----------
+   main.js sets the column position, the fitted text size and the graph placement */
+.about__content.is-fluid {
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+.is-fluid .about__block {
+  left: var(--col-left);
+  top: var(--col-top);
+  width: var(--col-width);
+  height: auto;
+  gap: calc(var(--about-font) * 0.48);
+  padding-bottom: calc(var(--about-font) * 0.48);
+}
+
+.is-fluid .about__rule {
+  height: max(3px, calc(var(--about-font) * 0.09));
+}
+
+.is-fluid .about__text {
+  width: auto;
+  max-width: 13.73em; /* same measure as the design (659px at 48px) */
+  font-size: var(--about-font);
+}
+
+/* the graph lies flat under the text (bold particle on the right) or stands beside it */
+.is-fluid .reel-graph {
+  left: var(--graph-left);
+  top: var(--graph-top);
+  transform-origin: 0 0; /* transform (flat or upright, scaled) set by main.js */
+}
+
+/* ---------- Work ----------
+   Case studies on a black sheet like the 15 years one (same black, faint wear, shadow),
+   inside the same side frame but running the full height of the section, with no gap
+   above or below. The list starts 93px right of the menu and runs to 41px from the
+   sheet's right edge (80px from the screen at 1440). Each case arrives closed
+   (label, title and one line) and opens when it scrolls up past the middle of the screen:
+   the media grows in on the left and the text moves into a 342px column with the results
+   at its foot (600 : 342 at 1440 wide). */
+.work {
+  /* same column maths as the menu, so the list keeps 93px clear of it */
+  --col: calc((100% - var(--grid-left) - var(--grid-right) - 11 * var(--grid-gap)) / 12);
+  position: relative;
+  z-index: 1;
+  padding: 73px calc(var(--frame-side) + 41px) 55vh calc(var(--frame-left) + 40px + 2 * var(--col) + var(--grid-gap) - 35.66px + 93px);
+  color: #fff;
+}
+
+/* the sheet, and its worn left and right edges (the 15 years wear, at the same 20%) */
+.work::before,
+.work::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: var(--frame-left);
+  right: var(--frame-side);
+  pointer-events: none;
+}
+
+.work::before {
+  background: #000;
+  box-shadow: 7px 16px 28px rgba(0, 0, 0, 0.7);
+}
+
+.work::after {
+  background:
+    url("/assets/wear-left.png") left top / auto 2480px repeat-y,
+    url("/assets/wear-right.png") right top / auto 2480px repeat-y;
+  opacity: 0.2;
+}
+
+.work__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case {
+  display: grid;
+  grid-template-columns: 0fr 342fr; /* closed: the text has the whole row */
+  column-gap: 0;
+  padding: 24px 0;
+  border-bottom: 0.5px solid #fff;
+  transition: grid-template-columns 0.8s cubic-bezier(0.65, 0, 0.35, 1), column-gap 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.case:first-child {
+  border-top: 2px solid #fff;
+}
+
+.case.is-open {
+  grid-template-columns: 600fr 342fr;
+  column-gap: 20px;
+}
+
+.case__media {
+  min-width: 0;
+  align-self: start;
+  aspect-ratio: 5 / 4;
+  max-height: 72vh;
+  overflow: hidden;
+  border: 0.5px solid #353535;
+  background: #111214;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.case.is-open .case__media {
+  opacity: 1;
+  transition-delay: 0.1s;
+}
+
+.case__media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.case__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding-bottom: 12px;
+}
+
+.case__intro {
+  display: flex;
+  flex-direction: column;
+}
+
+/* label — green line with a dot — date pill */
+.case__meta {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.case__label {
+  color: var(--color-bg);
+}
+
+.case__date {
+  position: relative;
+  margin-left: 25px;
+  padding: 0 6px;
+  border: 0.5px solid #7f7f7f;
+  border-radius: 30px;
+}
+
+.case__date::before,
+.case__date::after {
+  content: "";
+  position: absolute;
+  background: var(--color-bg);
+}
+
+.case__date::before {
+  left: -25px;
+  top: 9px;
+  width: 24px;
+  height: 0.5px;
+}
+
+.case__date::after {
+  left: -26px;
+  top: 8px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+}
+
+.case__title {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 41px;
+}
+
+.case__desc {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1.2;
+}
+
+/* results: only in the open case, at the foot of the text column */
+.case__results {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.6s ease, opacity 0.4s ease;
+}
+
+.case.is-open .case__results {
+  max-height: 240px;
+  opacity: 1;
+  transition-delay: 0.25s;
+}
+
+.case__results-title {
+  margin: 12px 0 4px;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 41px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case,
+  .case__media,
+  .case__results {
+    transition: none;
+  }
+}
+
+/* ---------- About (white sheet) ----------
+   Laid out like the 15 years sheet: the sheet fills the screen inside the black frame,
+   and the content is the Figma layout (1311 × 944) at its design pixels, scaled to fit
+   (main.js sets --story-scale) and centred when there is room to spare (--story-x).
+   Narrow or portrait screens get a single column instead (.is-fluid, below). */
+.story {
+  position: relative;
+  z-index: 1;
+}
+
+/* pinned while the sheet arrives; the spacer is how long it stays (main.js) */
+.story__pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.story__spacer {
+  height: 70vh;
+}
+
+.story__sheet {
+  position: absolute;
+  top: var(--frame-top);
+  left: var(--frame-left);
+  right: var(--frame-side);
+  bottom: var(--frame-bottom);
+  overflow: hidden;
+  /* the hero's card stock, on a warm white (soft-light grain needs a tone below pure white
+     to show) */
+  background-color: #f6f5f0;
+  background-image: var(--paper-dust), var(--paper-grain);
+  background-blend-mode: normal, soft-light;
+  color: var(--color-ink);
+  /* arrival (main.js): clipped to a circle round the record until it is whole */
+  clip-path: var(--story-clip, none);
+  box-shadow: 7px 16px 28px rgba(0, 0, 0, 0);
+  transition: box-shadow 0.5s ease;
+}
+
+/* the shadow only comes once the sheet is whole */
+.story__sheet.is-whole {
+  box-shadow: 7px 16px 28px rgba(0, 0, 0, 0.7);
+}
+
+/* worn card edges, as on the hero */
+.story__sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/assets/photo-wear.png") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.story__content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1311px;
+  height: 944px;
+  transform-origin: 0 0;
+  transform: translateX(var(--story-x, 0px)) scale(var(--story-scale, 1));
+}
+
+/* --story-content (main.js) brings in the text, photo, rules and wear at the end */
+.story__sheet::before,
+.story__rule,
+.story__text,
+.story__portrait {
+  opacity: var(--story-content, 1);
+}
+
+.story__text {
+  translate: 0 calc((1 - var(--story-content, 1)) * 16px);
+}
+
+.story__grooves {
+  position: absolute;
+  left: 360px;
+  top: 86px;
+  width: 772.6px;
+  height: 772.6px;
+  overflow: visible;
+  color: var(--color-bg); /* the record is drawn in currentColor */
+}
+
+.story__rule {
+  position: absolute;
+  left: 295px;
+  width: 948px;
+  margin: 0;
+  border: 0;
+  background: var(--color-ink);
+}
+
+.story__rule--top {
+  top: 131px;
+  height: 5px;
+}
+
+.story__rule--bottom {
+  top: 881px;
+  height: 0.5px;
+}
+
+.story__text {
+  position: absolute;
+  left: 297px;
+  top: 151px;
+  width: 448px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 38px;
+}
+
+.story__text p {
+  margin: 0;
+}
+
+.story__portrait {
+  position: absolute;
+  left: 749px;
+  top: 259px;
+  width: 494px;
+  height: 600px;
+}
+
+/* grey print multiplied onto the sheet, so the record shows through its light areas */
+/* printed as three ink plates, like the hero photo; they slide apart near the mouse */
+.story__photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
+}
+
+.story__wear {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- About: fluid layout (narrow or portrait screens) ----------
+   As the 15 years sheet: a column beside the menu (tablets) or below it (phones); main.js
+   sets its position and the text size. The sheet grows with its content, so it is not
+   pinned: the arrival plays by itself once in view. */
+.story.is-fluid .story__pin {
+  position: relative;
+  height: auto;
+  padding: var(--frame-top) var(--frame-side) var(--frame-bottom) var(--frame-left);
+}
+
+.story.is-fluid .story__spacer {
+  display: none;
+}
+
+.story.is-fluid .story__sheet {
+  position: relative;
+  inset: auto;
+}
+
+.story.is-fluid .story__content {
+  position: relative;
+  width: auto;
+  height: auto;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--story-font, 20px) * 1.1);
+  padding: var(--col-top, 120px) var(--story-pad, 24px) calc(var(--story-pad, 24px) * 1.5) var(--col-left, 24px);
+}
+
+.is-fluid .story__rule {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+}
+
+.is-fluid .story__rule--top {
+  height: max(3px, calc(var(--story-font, 20px) * 0.23));
+}
+
+.is-fluid .story__text {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: auto;
+  max-width: 20.4em; /* same measure as the design (448px at 22px) */
+  font-size: var(--story-font, 20px);
+  line-height: 1.727; /* 38px at 22px */
+}
+
+.is-fluid .story__portrait {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: min(100%, 494px);
+  height: auto;
+  aspect-ratio: 494 / 600;
+  align-self: flex-end;
+}
+
+.is-fluid .story__grooves {
+  left: auto;
+  right: -15%;
+  top: auto;
+  bottom: 4%;
+  width: min(130%, 773px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* ---------- Phones (≤ 700px wide) ----------
+   16px frame round the sheets (more at the top, where the deck lies), a compact top bar
+   for the logo and menu, and the hero stacked in one column that fits one screen. */
+@media (max-width: 700px) {
+  :root {
+    --frame-top: 46px;
+    --frame-left: 16px;
+    --frame-side: 16px;
+    --frame-bottom: 16px;
+  }
+
+  /* Tape deck: turned to lie across the top, half size (main.js lays it out along the
+     screen's width) */
+  .deck {
+    transform-origin: 0 0;
+    transform: translateX(100vw) rotate(90deg) scale(0.5);
+  }
+
+  /* Logo left, menu right, in one row at the top of the sheet */
+  .logo {
+    top: calc(var(--frame-top) + 16px);
+    left: calc(var(--frame-left) + 16px);
+    width: 76px;
+    height: 24px;
+  }
+
+  .nav {
+    top: calc(var(--frame-top) + 16px);
+    left: auto;
+    right: calc(var(--frame-side) + 16px);
+    width: auto;
+    height: 24px;
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .nav__link,
+  .nav__link:first-child {
+    padding: 0;
+    border: 0;
+    font-size: 15px;
+  }
+
+  /* Hero: one column — rule, headline, rule, bio, photo, CV button with the icons, rule */
+  .layer--front {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "rule rule"
+      "head head"
+      "mid mid"
+      "bio bio"
+      "photo photo"
+      "cta social"
+      "brule brule";
+    column-gap: 16px;
+    padding:
+      calc(var(--frame-top) + 16px + 24px + 16px)
+      calc(var(--frame-side) + 16px)
+      calc(var(--frame-bottom) + 16px)
+      calc(var(--frame-left) + 16px);
+  }
+
+  .layer--front > .rule--top,
+  .layer--front > .rule--mid,
+  .layer--front > .cta,
+  .layer--front > .headline,
+  .layer--front > .bio,
+  .layer--front > .bio-rule,
+  .layer--front > .social,
+  .layer--front > .grid--media {
+    position: static;
+  }
+
+  .rule--top {
+    grid-area: rule;
+    width: 100%;
+    height: 4px;
+  }
+
+  .headline {
+    grid-area: head;
+    margin-top: 16px;
+  }
+
+  /* three lines: "Hello, I'm Vahan" / "Product designer" / "and builder" */
+  .headline__line {
+    font-size: clamp(26px, 8.6vw, 44px);
+  }
+
+  .br-narrow { display: inline; }
+
+  .rule--mid {
+    grid-area: mid;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .cta {
+    grid-area: cta;
+    justify-self: start;
+    margin-top: 16px;
+    padding: 11px 16px 11px 18px;
+    font-size: 18px;
+  }
+
+  .bio {
+    grid-area: bio;
+    width: auto;
+    margin-top: 16px;
+  }
+
+  .bio p {
+    font-size: 17px;
+  }
+
+  .grid--media {
+    grid-area: photo;
+    display: block;
+    min-height: 0;
+    margin-top: 16px;
+  }
+
+  .portrait {
+    top: 0;
+    left: 0;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 420px;
+    aspect-ratio: 323 / 370;
+  }
+
+  .social {
+    grid-area: social;
+    align-self: center;
+    margin-top: 16px;
+    gap: 12px;
+  }
+
+  .social img {
+    width: 28px;
+    height: auto;
+  }
+
+  .bio-rule {
+    grid-area: brule;
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  /* Rings: centred behind the headline and photo, smaller */
+  .grid--rings {
+    inset: 0;
+    display: block;
+  }
+
+  .roll-anchor {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+  }
+
+  .roll {
+    left: -338.5px;
+    top: -338.5px;
+    transform: scale(0.55);
+  }
+
+  /* Work: one column under the top bar; an open case shows its media above the text */
+  .work {
+    padding: 104px calc(var(--frame-side) + 16px) 50vh calc(var(--frame-left) + 16px);
+  }
+
+  .case,
+  .case.is-open {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  .case__media {
+    max-height: 0;
+    transition: max-height 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.5s ease, margin 0.7s ease;
+  }
+
+  .case.is-open .case__media {
+    max-height: 80vw;
+    margin-bottom: 16px;
+  }
+
+  .case__title {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+
+  .case__desc {
+    font-size: 16px;
+  }
+
+  .chrome .nav__link.is-active {
+    padding: 2px 8px;
+  }
+
+  /* About sheet: the photo runs the full column width */
+  .is-fluid .story__portrait {
+    width: 100%;
+  }
+
+  /* Top bar backing, so scrolling content never runs under the logo and menu: a dark band
+     from the top edge (the deck sits on top of it) fading out under the bar, and a white
+     strip over the About sheet (main.js sets the classes) */
+  .deck {
+    z-index: 12;
+  }
+
+  .chrome.has-band::before,
+  .chrome.has-band.on-story::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .chrome.has-band::before {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(var(--frame-top) + 64px);
+    background: linear-gradient(#090909 calc(100% - 16px), rgba(9, 9, 9, 0));
+  }
+
+  .chrome.has-band.on-story::after {
+    left: var(--frame-left);
+    right: var(--frame-side);
+    top: var(--frame-top);
+    height: 56px;
+    background: #fff;
+  }
+}
