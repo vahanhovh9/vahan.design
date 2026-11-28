@@ -452,143 +452,107 @@ function rollTick(now) {
 requestAnimationFrame(rollTick);
 
 // ---------- Stage: the green hero becomes the black About sheet ----------
-// Hero progress 0 → 1 over the first screen of scroll:
-//   0 – 10%   the green box scales down a little
-//   10 – 20%  it crops into a circle around the rings; headline, bio, photo and icons fade
-//   20 – 50%  the circle stays put and turns black; the rings fade out
-//   50 – 100% the black circle grows and opens out into the About sheet, which takes over
-// The stage sits in exactly the About sheet's frame, so at 100% the two are identical.
+// Hero progress 0 → 1 over the first screen of scroll. Every sheet is a tape box lying
+// on the desk, and the next one is tossed on top of the last:
+//   the green hero box stays where it is and sinks a little into the desk, in the
+//   shadow of the box coming in
+//   the black 15 years box is thrown in from below: it starts tilted, a little larger
+//   (closer to you, in the air) with a long loose shadow, slides up over the hero and
+//   lands square in the sheets' frame, its shadow tightening as it touches down
 // Logo and menu sit outside the stage and never move.
 
-const HERO_SCALE = 0.86; // after the first 10%
-const RING_PAD = 1.04; // circle radius ÷ ring radius
+const THROW = [0.04, 0.96]; // hero progress over which the 15 years box flies in
+const THROW_TILT = -7; // degrees, at the start of the throw
+const THROW_LIFT = 0.06; // extra scale while in the air
+const HERO_SINK = 0.95; // the hero's scale once it is covered
+const HERO_SHADE = 0.55; // how dark the hero gets under the box
 
 const stage = document.querySelector("[data-stage]");
 const stageFront = stage.querySelector(".layer--front");
 const stageBack = stage.querySelector(".layer--back");
-const heroRings = stage.querySelector(".roll");
 const aboutSection = document.querySelector(".about");
-// the sheet's shadow follows the stage, offset behind it
-const sheetLayers = [...document.querySelectorAll("[data-sheet-layer]")].map((el) => ({
-  el, clip: el.firstElementChild, offset: "translate(7px, 16px)",
-}));
 const chrome = document.querySelector("[data-chrome]");
-let chromeBox = null;
-function chromeCorners() {
-  if (!chromeBox) {
-    const r = [chrome.querySelector(".logo"), chrome.querySelector(".nav")].map((e) => e.getBoundingClientRect());
-    chromeBox = [Math.min(r[0].left, r[1].left), Math.min(r[0].top, r[1].top), Math.max(r[0].right, r[1].right), Math.max(r[0].bottom, r[1].bottom)];
-  }
-  const [l, t, rgt, b] = chromeBox;
-  return [[l, t], [rgt, t], [l, b], [rgt, b]];
-}
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const range = (p, a, b) => clamp01((p - a) / (b - a));
 const easeInOut = (t) => t * t * (3 - 2 * t);
 const easeIn = (t) => t * t;
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 const lerp = (a, b, t) => a + (b - a) * t;
 
-// ring centre and radius inside the stage, measured with the stage at rest
-let ring = null;
-function measureRing() {
-  const keep = [stage.style.transform, stage.style.clipPath];
-  stage.style.transform = ""; stage.style.clipPath = "";
-  const r = heroRings.getBoundingClientRect(), s = stage.getBoundingClientRect();
-  // on narrow screens the rings are wider than the sheet: keep the circle inside it
-  const R = Math.min((r.width / 2) * RING_PAD, (s.width / 2) * 0.94, (s.height / 2) * 0.94);
-  ring = { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top, R };
-  [stage.style.transform, stage.style.clipPath] = keep;
-}
-window.addEventListener("resize", () => { chromeBox = null; ring = null; });
-
-const GREEN = [161, 255, 130];
+const HEADER_FROM = 0.12; // hero progress at which the header pill blooms open
 
 function heroProgress() {
   return clamp01(window.scrollY / window.innerHeight);
 }
 
+// One box tossed onto the one before it, at toss progress t (0 entering the bottom of
+// the screen, 1 landed). The scroll already carries it up the screen by `dist`; this
+// adds the throw: it runs ahead early and slows to a stop, starts tilted and lifted with
+// a long loose shadow, and straightens and settles as it touches down.
+function tossBox(el, t, dist, origin) {
+  if (reducedMotion.matches || t <= 0 || t >= 1) {
+    el.style.transform = "";
+    el.style.removeProperty("--air");
+    return;
+  }
+  const slide = easeOutCubic(t);
+  const air = 1 - easeOutCubic(range(t, 0, 0.85));
+  const tilt = THROW_TILT * (1 - easeOutCubic(range(t, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(t, 0.75, 1));
+  el.style.transformOrigin = origin;
+  el.style.transform =
+    `translateY(${(-(slide - t) * dist).toFixed(1)}px) rotate(${tilt.toFixed(3)}deg) scale(${(1 + THROW_LIFT * air).toFixed(4)})`;
+  el.style.setProperty("--air", air.toFixed(3)); // its shadow (styles.css)
+}
+
 function updateStage() {
   const p = heroProgress();
-  const W = stage.clientWidth, H = stage.clientHeight;
-  if (!ring) measureRing();
-  const { x: rx, y: ry, R } = ring;
+  const aboutSheet = document.querySelector(".about__sheet");
+  const t = range(p, ...THROW);
+  const slide = easeOutCubic(t); // decelerates like a box sliding to a stop
+  const air = 1 - easeOutCubic(range(t, 0, 0.85)); // touches down just before it stops
+  // tilt straightens out with a small overshoot as the corner catches the desk
+  const tilt = THROW_TILT * (1 - easeOutCubic(range(t, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(t, 0.75, 1));
 
-  // the circle around the rings, as insets of the stage (local, unscaled)
-  const circ = [Math.max(0, ry - R), Math.max(0, W - rx - R), Math.max(0, H - ry - R), Math.max(0, rx - R)];
-  const toCircle = easeInOut(range(p, 0.1, 0.2)); // rectangle → circle
-  const toSheet = easeInOut(range(p, 0.5, 1)); // circle → full sheet
-  const shape = toCircle * (1 - toSheet);
-  const inset = circ.map((v) => v * shape);
-  const radius = R * shape;
-
-  // scale about the ring centre: down a little, held as a circle, back to full as it opens
-  const scale = lerp(lerp(1, HERO_SCALE, easeInOut(range(p, 0, 0.1))), 1, toSheet);
-  const tx = 0, ty = 0;
-
-  // green → black, in place
-  const dark = easeInOut(range(p, 0.2, 0.45));
-  const rgb = GREEN.map((c) => Math.round(c * (1 - dark)));
-
-  stage.style.transformOrigin = `${rx.toFixed(1)}px ${ry.toFixed(1)}px`;
   if (reducedMotion.matches) {
-    stage.style.transform = ""; stage.style.clipPath = "";
+    stage.style.transform = "";
     stage.style.opacity = (1 - range(p, 0.2, 0.9)).toFixed(3);
-    stage.style.backgroundColor = "";
+    aboutSheet.style.transform = "";
+    aboutSheet.style.removeProperty("--air");
+    aboutSheet.style.opacity = range(p, 0.3, 0.9).toFixed(3);
   } else {
-    stage.style.transform = p > 0 ? `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${scale.toFixed(4)})` : "";
-    stage.style.clipPath = shape > 0
-      ? `inset(${inset.map((v) => v.toFixed(1) + "px").join(" ")} round ${radius.toFixed(1)}px)`
-      : "";
-    stage.style.opacity = "";
-    stage.style.backgroundColor = dark > 0 ? `rgb(${rgb.join(",")})` : "";
-    stage.style.setProperty("--wear", lerp(1, 0.2, dark).toFixed(3)); // wear fades to the About sheet's
+    // the hero sinks and darkens under the incoming box, and goes once it is covered
+    stage.style.transformOrigin = "50% 50%";
+    stage.style.transform = p > 0 ? `scale(${lerp(1, HERO_SINK, slide).toFixed(4)})` : "";
+    stage.style.opacity = (1 - range(p, 0.9, 1)).toFixed(3);
+    stage.style.setProperty("--cover", (HERO_SHADE * slide).toFixed(3));
+    aboutSheet.style.opacity = "";
+    if (t > 0 && t < 1) {
+      const H = window.innerHeight;
+      aboutSheet.style.transformOrigin = "40% 100%";
+      aboutSheet.style.transform =
+        `translateY(${((1 - slide) * H * 0.92).toFixed(1)}px) rotate(${tilt.toFixed(3)}deg) scale(${(1 + THROW_LIFT * air).toFixed(4)})`;
+      aboutSheet.style.setProperty("--air", air.toFixed(3));
+    } else {
+      aboutSheet.style.transform = t <= 0 ? `translateY(${window.innerHeight}px)` : "";
+      aboutSheet.style.removeProperty("--air");
+    }
   }
   stage.style.visibility = p >= 1 ? "hidden" : "";
-  for (const l of sheetLayers) {
-    l.el.style.transformOrigin = stage.style.transformOrigin;
-    l.clip.style.clipPath = stage.style.clipPath;
-    l.el.style.transform = stage.style.transform ? `${stage.style.transform} ${l.offset}` : "";
-    // no shadow once it starts turning into a circle; the About sheet brings its own back
-    l.el.style.opacity = reducedMotion.matches ? stage.style.opacity : (1 - toCircle).toFixed(3);
-    l.el.style.visibility = stage.style.visibility || (toCircle >= 1 ? "hidden" : "");
-  }
-  aboutSection.classList.toggle("is-shown", p >= 1 || (reducedMotion.matches && p > 0.6));
+  aboutSection.classList.toggle("is-shown", p > THROW[0] || reducedMotion.matches && p > 0.3);
+  // while it flies in, the 15 years box is above the hero
+  aboutSection.classList.toggle("is-flying", p > 0 && p < 1);
 
-  // content: everything but the rings goes first; the rings go as the circle turns black
-  const frontOp = reducedMotion.matches ? 1 - range(p, 0.1, 0.4) : 1 - range(p, 0.06, 0.18);
-  const backOp = reducedMotion.matches ? frontOp : 1 - range(p, 0.22, 0.45);
-  stageFront.style.opacity = frontOp.toFixed(3);
-  stageFront.style.visibility = frontOp <= 0 ? "hidden" : "";
-  stageBack.style.opacity = backOp.toFixed(3);
-  stageBack.style.visibility = backOp <= 0 ? "hidden" : "";
+  // the hero's content stays printed on its box; only its rings stop catching the pointer
+  stageFront.style.opacity = "";
+  stageFront.style.visibility = "";
+  stageBack.style.opacity = "";
+  stageBack.style.visibility = "";
 
-  // Logo and menu stay dark only while the green covers them
-  const L = stage.offsetLeft, T = stage.offsetTop;
-  const covered = p < 1 && dark < 0.5 && chromeCorners().every(([x, y]) => {
-    // screen point → the stage's own (unscaled) coordinates
-    const lx = rx + (x - (L + rx + tx)) / scale, ly = ry + (y - (T + ry + ty)) / scale;
-    const [t, r, b, l] = inset;
-    if (lx < l || lx > W - r || ly < t || ly > H - b) return false;
-    const ex = Math.max(l + radius - lx, lx - (W - r - radius), 0);
-    const ey = Math.max(t + radius - ly, ly - (H - b - radius), 0);
-    return Math.hypot(ex, ey) <= radius + 0.5;
-  });
-  const onStory = storyUnderChrome();
-  chrome.classList.toggle("is-light", !covered && !onStory);
-  // phones: the top bar gets a backing strip once the hero has gone (white on the About sheet)
-  chrome.classList.toggle("has-band", p >= 1);
-  chrome.classList.toggle("on-story", onStory);
+  // header pill: blooms open as the box comes in over the vertical menu
+  chrome.classList.toggle("is-compact", p > HEADER_FROM);
 }
 
-// the white About sheet: logo and menu turn dark while it sits behind them
 const storySheet = document.querySelector(".story__sheet");
-function storyUnderChrome() {
-  if (!storySheet || !storySheet.classList.contains("is-solid")) return false;
-  chromeCorners(); // makes sure chromeBox is measured
-  const [l, t, , b] = chromeBox, mid = (t + b) / 2;
-  const r = storySheet.getBoundingClientRect();
-  return r.top <= mid && r.bottom >= mid && r.left <= l;
-}
 
 let stageQueued = false;
 function queueStage() {
@@ -615,15 +579,13 @@ updateStage();
 //   into the bold one, as they started; the pin lets go as the sheet finishes fading, so
 //   the graph folds while it scrolls up and the Work list comes in under it
 
-const ABOUT_DESIGN_W = 1311, ABOUT_DESIGN_H = 966;
+const ABOUT_DESIGN_W = 1311, ABOUT_DESIGN_H = 880;
 const ABOUT_FROM = 1, ABOUT_TO = 2; // in screens of scroll
 const REVEAL_END = 0.75, SPREAD_START = 0.15;
 const GRAPH_ANCHOR = 525; // bold reel centre (SVG units); the others start stacked on it
 const GRAPH_START = 0.06; // how far apart they start (fraction of their final distance)
 const GRAPH_REEL_R = 150;
-// exit, in screens of scroll: the section is pinned until 2.5, so the graph starts
-// scrolling up as the sheet finishes fading, and folds back on its way up
-const EXIT_TEXT = [2.05, 2.3], EXIT_SHEET = [2.1, 2.45], EXIT_FOLD = [2.3, 2.75];
+// no exit of its own: the section stays pinned while the Work box is tossed on top of it
 
 const aboutSheet = document.querySelector(".about__sheet");
 const aboutContent = document.querySelector("[data-about-content]");
@@ -702,12 +664,8 @@ function fitAbout() {
     return;
   }
 
-  // keep clear of the logo and menu (fixed on top of the page)
-  const sheetBox = aboutSheet.getBoundingClientRect();
-  const nav = document.querySelector(".chrome .nav").getBoundingClientRect();
-  const beside = sw - (nav.right - sheetBox.left) - 2 * ABOUT_PAD >= 380;
-  const left = beside ? nav.right - sheetBox.left + 32 : ABOUT_PAD;
-  const top = beside ? nav.top - sheetBox.top : nav.bottom - sheetBox.top + (deckMobile.matches ? 16 : 28);
+  // the header sits above the sheet now, so the column runs the sheet's full width
+  const left = ABOUT_PAD, top = ABOUT_PAD;
   const colW = sw - left - ABOUT_PAD, colH = sh - top - ABOUT_PAD;
   set("--col-left", `${left}px`); set("--col-top", `${top}px`);
 
@@ -757,14 +715,7 @@ function updateAbout() {
     wordsOn = on;
   }
 
-  // leaving: text and sheet fade, then the particles fold back into the bold one
-  const x = window.scrollY / window.innerHeight;
-  const textOut = range(x, ...EXIT_TEXT);
-  aboutBlock.style.opacity = textOut > 0 ? (1 - textOut).toFixed(3) : "";
-  aboutSheet.style.setProperty("--sheet-fade", range(x, ...EXIT_SHEET).toFixed(3));
-  const fold = reducedMotion.matches ? 0 : easeInOut(range(x, ...EXIT_FOLD));
-
-  const spread = lerp(lerp(GRAPH_START, 1, easeInOut(range(s, SPREAD_START, 1))), GRAPH_START, fold);
+  const spread = lerp(GRAPH_START, 1, easeInOut(range(s, SPREAD_START, 1)));
   const at = (x) => GRAPH_ANCHOR - (GRAPH_ANCHOR - x) * spread;
   for (const r of graphReels) {
     r.x = at(r.cx);
@@ -802,20 +753,79 @@ const CASE_OPEN_AT = 0.55, CASE_CLOSE_AT = 0.68; // first case: fractions of the
 const PREV_OFF = 0.2, PREV_BACK = 0.05; // next cases: how much of the one before is off the top
 const workSection = document.querySelector(".work");
 const cases = [...document.querySelectorAll("[data-case]")];
-const workLink = document.querySelector(".nav__link[href=\"#work\"]");
-const workGlow = document.querySelector(".glow");
+const workLink = document.querySelector(".chrome .nav__link[href=\"#work\"]");
 const storySection = document.querySelector(".story");
-const storyLink = document.querySelector(".nav__link[href=\"#about\"]");
+const storyLink = document.querySelector(".chrome .nav__link[href=\"#about\"]");
 function markLink(link, on) {
   if (!link) return;
   link.classList.toggle("is-active", on);
   if (on) link.setAttribute("aria-current", "location"); else link.removeAttribute("aria-current");
 }
-// the background glow fades out as the Work list comes up, leaving the near-black page
-const GLOW_OUT = [0.95, 0.25]; // Work top from 95% down the screen to 25%
+// Work is tossed onto the pinned 15 years box; About onto Work, which holds still at its
+// end (sticky, see stickWork) while About lands on it
+const frameTopScrolled = () =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--frame-top-scrolled")) || 0;
+// Work scrolls until its last case sits in the middle of the screen, then holds there
+// (sticky); About starts that much further down, so it only begins to come up once the
+// last case is centred
+function stickWork() {
+  const H = window.innerHeight, last = cases[cases.length - 1];
+  const centre = last.offsetTop + last.offsetHeight / 2; // within Work
+  const stick = Math.min(frameTopScrolled(), H / 2 - centre);
+  workSection.style.setProperty("--work-stick", `${stick.toFixed(1)}px`);
+  // About follows Work in the flow: push it down so its top is at the bottom of the
+  // screen at the moment Work stops
+  const tail = Math.max(0, H - (stick + workSection.offsetHeight));
+  storySection?.style.setProperty("--work-tail", `${tail.toFixed(1)}px`);
+}
+new ResizeObserver(stickWork).observe(workSection);
+window.addEventListener("resize", stickWork);
+stickWork();
+
+let storyFrom = null; // About's top (px) when its throw began
+function updateTosses() {
+  const H = window.innerHeight, ft = frameTopScrolled();
+  // Work: lands when its top reaches the sheets' frame
+  let workTop = -window.scrollY; // layout position (the toss transform is left out)
+  for (let e = workSection; e; e = e.offsetParent) workTop += e.offsetTop;
+  const tw = clamp01((H - workTop) / (H - ft));
+  tossBox(workSection, tw, H - ft, `40% ${(H - ft).toFixed(0)}px`);
+  aboutSheet.style.setProperty("--cover", (HERO_SHADE * easeOutCubic(tw)).toFixed(3));
+  // About: its sheet lands when the section's top reaches the top of the screen. It is
+  // thrown from wherever it is when it is allowed to show (normally the bottom of the
+  // screen; higher up if you scrolled faster than the last case finished opening)
+  const storyTop = storySection.getBoundingClientRect().top;
+  if (!storySection.classList.contains("is-ready") || storyTop >= H) storyFrom = H;
+  else if (storyFrom === null || storyFrom === H) storyFrom = Math.min(H, Math.max(1, storyTop));
+  const ts = clamp01((storyFrom - storyTop) / storyFrom);
+  tossBox(storySheet, ts, storyFrom, "40% 100%");
+  workSection.style.setProperty("--cover", (HERO_SHADE * easeOutCubic(ts)).toFixed(3));
+  workSection.style.opacity = ts > 0.9 ? (1 - range(ts, 0.9, 1)).toFixed(3) : "";
+}
+
+// About only shows once every case is open and none is still growing: until then it is
+// hidden, so the cases opening (which pushes it down) can't make it jump on screen
+let casesMoving = 0, casesChangedAt = 0;
+cases.forEach((c) => {
+  c.addEventListener("transitionrun", (e) => { if (e.target === c) casesMoving++; });
+  const done = (e) => { if (e.target === c) { casesMoving = Math.max(0, casesMoving - 1); queueWork(); } };
+  c.addEventListener("transitionend", done);
+  c.addEventListener("transitioncancel", done);
+});
+function storyReady() {
+  return reducedMotion.matches || (casesMoving === 0 && performance.now() - casesChangedAt > 150 &&
+    cases.every((c) => c.classList.contains("is-open")));
+}
 
 function updateWork() {
   const H = window.innerHeight;
+  // Work holds still at its end (About follows it in the flow), so the last cases would
+  // never scroll far enough to open the usual way: as Work's end comes within 1.5 screens
+  // the next case opens (one at a time), so they have all settled before the last one
+  // reaches the middle of the screen and About comes up. An open case only closes again once Work would still end below the screen
+  // without it.
+  const endTop = storySection ? storySection.getBoundingClientRect().top : Infinity;
+  let openedAtEnd = false; // one case per pass at the end, so Work grows a step at a time
   cases.forEach((c, i) => {
     const open = c.classList.contains("is-open");
     let want;
@@ -824,17 +834,20 @@ function updateWork() {
       want = open ? top <= H * CASE_CLOSE_AT : top <= H * CASE_OPEN_AT;
     } else {
       const prev = cases[i - 1], r = prev.getBoundingClientRect();
-      want = prev.classList.contains("is-open") && (open ? r.top <= -r.height * PREV_BACK : r.top <= -r.height * PREV_OFF);
+      const nearEnd = open ? endTop - c.offsetHeight * 0.7 <= H * 1.7 : !openedAtEnd && casesMoving === 0 && endTop <= H * 1.5;
+      want = prev.classList.contains("is-open") &&
+        (nearEnd || (open ? r.top <= -r.height * PREV_BACK : r.top <= -r.height * PREV_OFF));
+      if (want && !open && nearEnd) openedAtEnd = true;
     }
-    if (want !== open) c.classList.toggle("is-open", want);
+    if (want !== open) { c.classList.toggle("is-open", want); casesChangedAt = performance.now(); }
   });
   syncVideos();
+  storySection?.classList.toggle("is-ready", storyReady());
+  updateTosses();
   // the menu marks the section in the middle of the screen
   const w = workSection.getBoundingClientRect();
-  const glowOut = reducedMotion.matches ? (w.top < H * 0.6 ? 1 : 0) : easeInOut(range(-w.top, -H * GLOW_OUT[0], -H * GLOW_OUT[1]));
-  if (workGlow) workGlow.style.opacity = glowOut > 0 ? (1 - glowOut).toFixed(3) : "";
   const st = storySection ? storySection.getBoundingClientRect() : null;
-  markLink(workLink, w.top <= H * 0.5 && w.bottom > H * 0.5);
+  markLink(workLink, w.top <= H * 0.5 && w.bottom > H * 0.5 && !(st && st.top <= H * 0.5));
   markLink(storyLink, !!st && st.top <= H * 0.5 && st.bottom > H * 0.5);
 }
 
@@ -869,149 +882,88 @@ updateWork();
 
 // ---------- About: the record ----------
 // Built from Figma (Group 15): 16 grooves, a label ring, a centre ring and two solid
-// quarter bands (top-left and bottom-right). To move like the rings in the hero, each
-// groove is cut into quarter arcs, and the arcs are grouped into three bands of grooves;
-// every quarter of a band turns on its own (the thick parts, the solid bands, label and
-// centre, stay where they are):
-//  - it drifts (bands alternate direction) and now and then slides to a new place, so
-//    the grooves break up and line up again
-//  - scrolling spins everything along with the tape
-//  - the mouse pushes nearby arcs outward on springs, and a sweep swirls the quarters
+// quarter bands (top-left and bottom-right). The grooves are spaced like a hand-drawn
+// gradient: open near the centre, tight towards the edge. Nothing turns. Instead the
+// gradient breathes: the grooves between the innermost and the outermost drift slowly
+// out towards the edge and back, so the gradient gets a little stronger, then a little
+// softer. Scrolling gives it a push. The outermost and innermost grooves, the solid
+// bands, the label and the centre stay where they are.
 const REC_C = 241; // centre of the 482 × 482 drawing
 const REC_GROOVES = [ // [inner, outer] radius, outside in
   [239.19, 240.59], [235.33, 236.73], [231.04, 232.44], [226.28, 227.68], [220.99, 222.39],
   [215.12, 216.53], [208.61, 210.01], [201.39, 202.79], [193.37, 194.76], [184.46, 185.86],
   [174.58, 175.98], [163.6, 165], [151.43, 152.83], [138.01, 139.21], [123.05, 124.15], [106.4, 107.5],
 ];
-const REC_BANDS = [[0, 9], [9, 13], [13, 16]]; // groove index ranges that turn together
-const REC_RINGS = [[45.49, 47.89], [13.69, 15.29]]; // label and centre: whole circles
+const REC_RINGS = [[45.49, 47.89], [13.69, 15.29]]; // label and centre
 const REC_SOLID = [151.26, 240.6]; // the solid quarter bands
 const REC_SOLID_AT = [Math.PI, 0]; // top-left, bottom-right
+const BREATH_SECONDS = 7; // one slow in-and-out of the gradient
+const BREATH_DEPTH = 0.16; // how far the gradient swings (as a power: 1 ± this)
+const BREATH_SCROLL = 0.004; // extra swing per unit of tape speed while scrolling
 
 const recSvg = document.querySelector("[data-story-grooves]");
-const recQuarters = []; // rotating groups
+const recGrooves = []; // { el, r } — each groove one whole circle
 const recReveal = []; // elements in reveal order: centre first, out to the edge, solid bands last
+const REC_IN = (REC_GROOVES[REC_GROOVES.length - 1][0] + REC_GROOVES[REC_GROOVES.length - 1][1]) / 2;
+const REC_OUT = (REC_GROOVES[0][0] + REC_GROOVES[0][1]) / 2;
 if (recSvg) {
   const p = (r, a) => `${(REC_C + r * Math.cos(a)).toFixed(2)} ${(REC_C + r * Math.sin(a)).toFixed(2)}`;
-  const arc = (r, a0, a1) => `M ${p(r, a0)} A ${r} ${r} 0 0 1 ${p(r, a1)}`;
-  const add = (tag, attrs, parent = recSvg) => {
+  const add = (tag, attrs) => {
     const el = document.createElementNS(SVG_NS, tag);
     for (const k in attrs) el.setAttribute(k, attrs[k]);
-    parent.appendChild(el);
+    recSvg.appendChild(el);
     return el;
   };
-  const byGroove = REC_GROOVES.map(() => []);
-  REC_BANDS.forEach(([from, to], band) => {
-    for (const a0 of QUARTER_STARTS) {
-      const g = add("g", {});
-      const pieces = [];
-      for (let i = from; i < to; i++) {
-        const [ri, ro] = REC_GROOVES[i], r = (ri + ro) / 2;
-        const el = add("path", { d: arc(r, a0, a0 + Math.PI / 2), stroke: "currentColor", "stroke-width": (ro - ri).toFixed(2) }, g);
-        byGroove[i].push(el);
-        pieces.push({ path: el, mid: a0 + Math.PI / 4, r, u: 0, v: 0 });
-      }
-      recQuarters.push({ g, band, drift: (band % 2 ? -1 : 1) * (2.5 + band * 1.1), steps: pieces, angle: 0, offset: 0, target: 0, swirl: 0 });
-    }
-  });
-  const rings = REC_RINGS.map(([ri, ro]) => add("circle", { cx: REC_C, cy: REC_C, r: ((ri + ro) / 2).toFixed(2), stroke: "currentColor", "stroke-width": (ro - ri).toFixed(2) }));
-  // solid quarter bands: thick, so they stay put (drawn last, over the grooves)
+  const circle = ([ri, ro]) => add("circle", { cx: REC_C, cy: REC_C, r: ((ri + ro) / 2).toFixed(2), stroke: "currentColor", "stroke-width": (ro - ri).toFixed(2) });
+  for (const g of REC_GROOVES) recGrooves.push({ el: circle(g), r: (g[0] + g[1]) / 2 });
+  const rings = REC_RINGS.map(circle);
+  // solid quarter bands, drawn last, over the grooves
   const solids = REC_SOLID_AT.map((a0) => {
     const [ri, ro] = REC_SOLID, a1 = a0 + Math.PI / 2;
     return add("path", { d: `M ${p(ro, a0)} A ${ro} ${ro} 0 0 1 ${p(ro, a1)} L ${p(ri, a1)} A ${ri} ${ri} 0 0 0 ${p(ri, a0)} Z`, fill: "currentColor" });
   });
   recReveal.push([rings[1]], [rings[0]]);
-  for (let i = REC_GROOVES.length - 1; i >= 0; i--) recReveal.push(byGroove[i]);
+  for (let i = recGrooves.length - 1; i >= 0; i--) recReveal.push([recGrooves[i].el]);
   recReveal.push(solids);
 }
 
-// pointer in record units, relative to its centre
-const recPointer = { x: 1e6, y: 1e6, vx: 0, vy: 0, t: 0, active: false };
-window.addEventListener("pointermove", (e) => {
-  if (!recSvg) return;
-  const rect = recSvg.getBoundingClientRect();
-  if (!rect.width) return;
-  const x = ((e.clientX - rect.left) * 2 * REC_C) / rect.width - REC_C;
-  const y = ((e.clientY - rect.top) * 2 * REC_C) / rect.height - REC_C;
-  const now = performance.now(), dt = Math.max(8, now - recPointer.t) / 1000;
-  if (recPointer.active) {
-    recPointer.vx += ((x - recPointer.x) / dt - recPointer.vx) * 0.5;
-    recPointer.vy += ((y - recPointer.y) / dt - recPointer.vy) * 0.5;
-  }
-  Object.assign(recPointer, { x, y, t: now, active: true });
-}, { passive: true });
-document.addEventListener("pointerleave", () => { recPointer.active = false; recPointer.x = recPointer.y = 1e6; });
-
-const REC_PUSH_RADIUS = 70, REC_PUSH = 1700; // record units (482 across)
-let recNextShuffle = 1.2, recLast = 0;
+// gradient strength: each groove's place between the innermost and outermost is raised to
+// a power that swings around 1 (below 1: grooves crowd towards the edge and the gradient
+// sharpens; above 1: they spread back and it softens)
+let recBreath = 0, recPush = 0, recLast = 0, recPower = 1;
 function recTick(now) {
-  const dt = recLast ? Math.min(0.033, (now - recLast) / 1000) : 1 / 60;
+  const dt = recLast ? Math.min(0.05, (now - recLast) / 1000) : 1 / 60;
   recLast = now;
   const rect = recSvg.getBoundingClientRect();
   if (rect.bottom > 0 && rect.top < window.innerHeight && !reducedMotion.matches) {
-    recNextShuffle -= dt;
-    if (recNextShuffle <= 0) {
-      const count = 1 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < count; i++) {
-        const q = recQuarters[Math.floor(Math.random() * recQuarters.length)];
-        const step = [45, 90, 90, 135, 180][Math.floor(Math.random() * 5)];
-        q.target += Math.random() < 0.5 ? -step : step;
+    recBreath += dt;
+    // scrolling adds a swing that eases away
+    recPush += (Math.min(1, Math.abs(tapeSpeed) * BREATH_SCROLL) - recPush) * (1 - Math.exp(-dt / 0.6));
+    const power = 1 + (BREATH_DEPTH + recPush * 0.2) * Math.sin((recBreath / BREATH_SECONDS) * Math.PI * 2);
+    if (Math.abs(power - recPower) > 0.0005) {
+      recPower = power;
+      for (const g of recGrooves) {
+        const u = (g.r - REC_IN) / (REC_OUT - REC_IN);
+        g.el.setAttribute("r", (REC_IN + (REC_OUT - REC_IN) * Math.pow(u, power)).toFixed(2));
       }
-      recNextShuffle = SHUFFLE_EVERY[0] + Math.random() * (SHUFFLE_EVERY[1] - SHUFFLE_EVERY[0]);
-    }
-    recPointer.vx *= Math.exp(-dt / 0.12);
-    recPointer.vy *= Math.exp(-dt / 0.12);
-    const ease = 1 - Math.exp(-dt / (SLIDE_SECONDS / 4));
-    const swirlFade = Math.exp(-dt / (SWIRL_DECAY / 3));
-    for (const q of recQuarters) {
-      const scrollSpin = tapeSpeed * SCROLL_SPIN * (q.band % 2 ? -1 : 1) * (1 + q.band * 0.15);
-      q.offset += (q.target - q.offset) * ease;
-      q.swirl *= swirlFade;
-      const rotRad = ((q.angle + q.offset) * Math.PI) / 180;
-      for (const s of q.steps) {
-        const a = s.mid + rotRad;
-        const px = s.r * Math.cos(a), py = s.r * Math.sin(a);
-        const dx = px - recPointer.x, dy = py - recPointer.y;
-        const e = Math.exp(-(dx * dx + dy * dy) / (REC_PUSH_RADIUS * REC_PUSH_RADIUS));
-        const near = e > 0.02 ? e : 0;
-        s.v += (REC_PUSH * near - SPRING * s.u - DAMPING * s.v) * dt;
-        s.u += s.v * dt;
-        if (near > 0.02) {
-          const tx = -Math.sin(a), ty = Math.cos(a);
-          q.swirl += ((recPointer.vx * tx + recPointer.vy * ty) / s.r) * (180 / Math.PI) * near * SWIRL_GAIN * dt;
-        }
-        if (Math.abs(s.u) > 0.01 || Math.abs(s.v) > 0.01) {
-          s.path.setAttribute("transform", `translate(${(s.u * Math.cos(s.mid)).toFixed(2)} ${(s.u * Math.sin(s.mid)).toFixed(2)})`);
-          s.moved = true;
-        } else if (s.moved) {
-          s.path.removeAttribute("transform");
-          s.u = s.v = 0;
-          s.moved = false;
-        }
-      }
-      q.swirl = Math.max(-SWIRL_MAX, Math.min(SWIRL_MAX, q.swirl));
-      q.angle += (q.drift + scrollSpin + q.swirl) * dt;
-      q.g.setAttribute("transform", `rotate(${((q.angle + q.offset) % 360).toFixed(2)} ${REC_C} ${REC_C})`);
     }
   }
   requestAnimationFrame(recTick);
 }
 if (recSvg) requestAnimationFrame(recTick);
 
-// ---------- About: arrives as a circle, then the grooves, then the whole sheet ----------
-// Progress q runs 0 → 1:
-//   0    – 0.2   a white circle opens round the record
-//   0.12 – 0.42  the grooves fade in, from the centre out (the two solid quarter bands last)
-//   0.45 – 0.72  the circle grows until it is the whole sheet
-//   0.62 – 0.85  text, photo, rules and wear come in
-// Wide screens: q follows the scroll (from when the section is 60% up the screen to near
+// ---------- About: the box is tossed onto Work (updateTosses), then printed ----------
+// Progress q runs 0 → 1, starting as the box comes up the screen:
+//   0    – 0.44  the grooves fade in, from the centre out (the two solid quarter bands last)
+//   0.45 – 0.8   text, photo, rules and wear come in
+// Wide screens: q follows the scroll (from when the section is 15% up the screen to near
 // the end of its pin). Narrow screens (not pinned): it plays over 1.5s once in view.
 const storyPin = document.querySelector(".story__pin");
 const storySpacer = document.querySelector(".story__spacer");
 const storyGrooves = recSvg;
 const grooveOrder = recReveal; // centre first, out to the edge, the solid bands last
 const STORY_PLAY_MS = 1500;
-const STORY_W = 1311, STORY_H = 944; // design size of the sheet
+const STORY_W = 1311, STORY_H = 861; // design size of the sheet
 const storyContent = document.querySelector("[data-story-content]");
 const storyIsFluid = () => storySection.classList.contains("is-fluid");
 
@@ -1033,12 +985,8 @@ function fitStory() {
     return;
   }
   const pad = deckMobile.matches ? 16 : 24;
-  const frameTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--frame-top")) || 40;
-  const sheetLeft = storySheet.getBoundingClientRect().left, sw2 = storySheet.clientWidth;
-  const nav = document.querySelector(".chrome .nav").getBoundingClientRect();
-  const beside = sw2 - (nav.right - sheetLeft) - 2 * pad >= 380;
-  const left = beside ? nav.right - sheetLeft + 32 : pad;
-  const top = beside ? nav.top - frameTop : nav.bottom - frameTop + (deckMobile.matches ? 16 : 28);
+  // the header sits above the sheet now, so the column runs the sheet's full width
+  const sw2 = storySheet.clientWidth, left = pad, top = pad;
   const colW = sw2 - left - pad;
   set("--story-pad", `${pad}px`);
   set("--col-left", `${left}px`);
@@ -1091,23 +1039,15 @@ function renderStory(q) {
   if (!storySheet) return;
   if (q === storyQ) return;
   storyQ = q;
-  const W = storySheet.clientWidth, Hs = storySheet.clientHeight;
-  const g = storyGrooves.getBoundingClientRect(), sb = storySheet.getBoundingClientRect();
-  const cx = g.left - sb.left + g.width / 2, cy = g.top - sb.top + g.height / 2;
-  const R0 = (g.width / 2) * 1.02;
-  const Rmax = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, Hs - cy), Math.hypot(W - cx, Hs - cy));
-  const r = lerp(R0 * easeOut(range(q, 0, 0.2)), Rmax, easeInOut(range(q, 0.45, 0.72)));
-  const whole = q >= 1;
-  storySheet.style.setProperty("--story-clip", whole ? "none" : `circle(${r.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`);
-  storySheet.classList.toggle("is-whole", whole);
-  storySheet.classList.toggle("is-solid", q >= 0.66);
+  storySheet.classList.toggle("is-whole", q >= 1);
+  storySheet.classList.toggle("is-solid", q >= 0.5);
   const n = grooveOrder.length;
   grooveOrder.forEach((els, i) => {
-    const a = 0.12 + (i / n) * 0.24;
+    const a = (i / n) * 0.38;
     const o = range(q, a, a + 0.06).toFixed(3);
     for (const el of els) el.style.opacity = o;
   });
-  storySheet.style.setProperty("--story-content", easeInOut(range(q, 0.62, 0.85)).toFixed(3));
+  storySheet.style.setProperty("--story-content", easeInOut(range(q, 0.45, 0.8)).toFixed(3));
 }
 const easeOut = (t) => 1 - (1 - t) * (1 - t);
 
@@ -1115,7 +1055,7 @@ function storyProgress() {
   const H = window.innerHeight;
   const top = storyPin.parentElement.getBoundingClientRect().top;
   const pin = storySpacer.offsetHeight;
-  return clamp01((H * 0.6 - top) / (H * 0.6 + pin * 0.85)); // done before the pin lets go
+  return clamp01((H * 0.85 - top) / (H * 0.85 + pin * 0.85)); // prints while it flies in
 }
 
 function updateStory() {
@@ -1152,119 +1092,6 @@ fitStory();
 document.fonts?.ready.then(() => { fitStory(); storyQ = -1; queueStory(); });
 reducedMotion.addEventListener?.("change", queueStory);
 updateStory();
-
-// ---------- Background glow ----------
-// Soft, smoky blobs of light on near-black with fine film grain, like the window
-// behind Monolog.
-// Scrolling moves, grows and dims the blobs and swings a dark band across them; the
-// change eases in, so the glow drifts rather than jumps.
-
-const GLOW_DARK = [0.035, 0.035, 0.035]; // #090909
-const GLOW_LIGHT = [0.24, 0.255, 0.24]; // dim grey-green smoke
-const GLOW_EASE = 0.08; // per frame, how quickly the glow follows the scroll
-
-const glowCanvas = document.querySelector(".glow");
-const gl = glowCanvas && glowCanvas.getContext("webgl", { antialias: false, premultipliedAlpha: false });
-
-if (gl) {
-  const vs = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
-  const fs = `
-precision highp float;
-uniform vec2 u_res;      // canvas size in device px
-uniform float u_dpr;
-uniform float u_p;       // eased scroll progress 0..1
-uniform vec3 u_dark, u_light;
-uniform vec4 u_nav;      // logo + menu box in CSS px (l, t, r, b) — kept dark for legibility
-
-float blob(vec2 uv, vec2 c, float r) { vec2 d = uv - c; return exp(-dot(d, d) / (r * r)); }
-
-void main() {
-  vec2 px = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y) / u_dpr;   // CSS px, y down
-  vec2 size = u_res / u_dpr;
-  vec2 uv = px / size.y;                                              // aspect-correct
-  float ax = size.x / size.y;
-  float p = u_p;
-
-  float f = 0.0;
-  f += 1.00 * blob(uv, vec2(ax * (0.06 + 0.35 * p), 0.06 + 0.15 * sin(p * 3.1)), 0.48 + 0.08 * p);
-  f += 0.95 * blob(uv, vec2(ax * (1.0 - 0.30 * p), 0.98 - 0.55 * p), 0.42);
-  f += 0.45 * blob(uv, vec2(ax * (0.55 + 0.25 * sin(p * 4.0)), 0.55 + 0.20 * p), 0.24 + 0.08 * (1.0 - p));
-  f += 0.40 * blob(uv, vec2(ax * (0.30 + 0.40 * p), 1.05), 0.35);
-
-  // dark sweep: a soft diagonal band that rotates and slides with the scroll
-  float ang = 0.55 + 0.9 * p;
-  vec2 n = vec2(sin(ang), -cos(ang));
-  float lane = dot(uv - vec2(ax * 0.5, 0.48 + 0.1 * p), n);
-  f -= 1.1 * exp(-lane * lane / (0.16 * 0.16));
-
-  // keep the logo/menu corner dark so white text stays readable
-  vec2 q = max(vec2(u_nav.x, u_nav.y) - px, px - vec2(u_nav.z, u_nav.w));
-  float dBox = length(max(q, 0.0));
-  f *= mix(0.25, 1.0, smoothstep(0.0, 220.0, dBox));
-
-  // mostly black: only the cores of the blobs reach full light
-  float b = clamp((f - 0.12) * 1.05, 0.0, 1.0);
-  b = b * b * (3.0 - 2.0 * b);
-
-  // smooth smoky light (like the window behind Monolog), plus a faint warm horizon
-  float horizon = exp(-pow((uv.y - (0.62 - 0.12 * p)) / 0.035, 2.0)) * smoothstep(0.0, 0.5, b) * 0.35;
-  vec3 col = mix(u_dark, u_light, b * 0.85) + vec3(0.07, 0.06, 0.04) * horizon;
-
-  // fine film grain so the gradient doesn't band
-  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-  col += (grain - 0.5) * 0.025;
-
-  gl_FragColor = vec4(col, 1.0);
-}`;
-  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(prog);
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const aLoc = gl.getAttribLocation(prog, "a");
-  gl.enableVertexAttribArray(aLoc);
-  gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
-  const U = (n) => gl.getUniformLocation(prog, n);
-  const uRes = U("u_res"), uDpr = U("u_dpr"), uP = U("u_p"), uNav = U("u_nav");
-  gl.uniform3fv(U("u_dark"), GLOW_DARK);
-  gl.uniform3fv(U("u_light"), GLOW_LIGHT);
-
-  let glowP = scrollProgress(), glowRaf = 0;
-
-  function glowSize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    glowCanvas.width = Math.round(window.innerWidth * dpr);
-    glowCanvas.height = Math.round(window.innerHeight * dpr);
-    gl.viewport(0, 0, glowCanvas.width, glowCanvas.height);
-    gl.uniform2f(uRes, glowCanvas.width, glowCanvas.height);
-    gl.uniform1f(uDpr, dpr);
-    const r = [document.querySelector(".logo"), document.querySelector(".nav")].map((e) => e.getBoundingClientRect());
-    gl.uniform4f(uNav, Math.min(r[0].left, r[1].left), Math.min(r[0].top, r[1].top), Math.max(r[0].right, r[1].right), Math.max(r[0].bottom, r[1].bottom));
-  }
-
-  function glowDraw() {
-    gl.uniform1f(uP, glowP);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  }
-
-  function glowTick() {
-    const target = scrollProgress();
-    glowP = reducedMotion.matches ? target : glowP + (target - glowP) * GLOW_EASE;
-    if (Math.abs(target - glowP) < 0.0005) glowP = target;
-    glowDraw();
-    glowRaf = glowP === target ? 0 : requestAnimationFrame(glowTick);
-  }
-
-  const glowKick = () => { if (!glowRaf) glowRaf = requestAnimationFrame(glowTick); };
-  window.addEventListener("scroll", glowKick, { passive: true });
-  window.addEventListener("resize", () => { glowSize(); glowDraw(); });
-  glowSize();
-  glowDraw();
-}
 
 // ---------- Hover effects: shared pointer tracking ----------
 

@@ -9,15 +9,15 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <!-- Background glow: smooth smoky light on black, shifts as you scroll (main.js) -->
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <!-- The flat black canvas's own damage (tape-box/library.mjs) -->
+    <div class="desk wear--canvas" aria-hidden="true"></div>
 
     <!-- Green stage: pinned to the screen. While scrolling, its content stretches, then
          blurs away, and the green box shrinks until it disappears (main.js). -->
-    <!-- Soft shadow behind the green sheet; main.js moves and clips it with the sheet -->
-    <div class="sheet-layer sheet-layer--shadow" data-sheet-layer="shadow" aria-hidden="true"><span></span></div>
-
     <div class="stage" data-stage>
+      <div class="box box--hero" aria-hidden="true"><i class="box__shadow"></i><i class="box__wall box__wall--right"></i><i class="box__wall box__wall--bottom"></i><div class="box__lid"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--hero"></i></div></div>
+      <div class="sheet-clip">
+      <div class="sheet-shade" aria-hidden="true"></div>
       <main class="page">
         <div class="layer layer--back" data-stage-content>
           <!-- Rolling ring graphic behind the portrait (built and animated by main.js) -->
@@ -36,6 +36,14 @@
         <div class="grid grid--cells" aria-hidden="true"></div>
 
         <div class="layer layer--front" data-stage-content>
+          <!-- Hero menu: logo and the vertical menu on the card. It fades with the card's
+               content as you scroll, and the header pill blooms open in its place (main.js) -->
+          <a class="side-logo" href="/" aria-label="Vahan — home"></a>
+          <nav class="side-nav" aria-label="Sections">
+            <a class="side-nav__link" href="#work">Work</a>
+            <a class="side-nav__link" href="#about">About</a>
+            <a class="side-nav__link" href="#articles">Articles</a>
+          </nav>
           <hr class="rule rule--top" />
 
           <h1 class="headline">
@@ -73,6 +81,7 @@
           </ul>
         </div>
       </main>
+      </div>
     </div>
 
     <!-- Ink plate filters for the photo: each keeps one channel, white elsewhere, so the
@@ -83,7 +92,9 @@
       <filter id="plate-y" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 1 0 0  0 0 0 1 0" /></filter>
     </svg>
 
-    <!-- Logo and menu stay in place on top of everything -->
+    <!-- Header pill: hidden on the hero (the card has its own vertical menu). Once you
+         scroll and the card's content fades, it blooms open from the logo as a growing
+         circle and stays at the top, with a CV button (main.js) -->
     <header class="chrome" data-chrome>
       <a class="logo" href="/" aria-label="Vahan — home">
         <img src="/assets/logo.svg" width="98.948" height="31.299" alt="" />
@@ -94,6 +105,7 @@
         <a class="nav__link" href="#about">About</a>
         <a class="nav__link" href="#articles">Articles</a>
       </nav>
+      <a class="nav__cv" href="/Vahan-CV.pdf" download><svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M10 2.5V12.5M5.5 8.5L10 13L14.5 8.5M3 17H17" stroke="currentColor" stroke-width="2" /></svg>CV</a>
     </header>
 
     <!-- About: pinned behind the hero. Over the first screen of scroll the green hero turns
@@ -102,6 +114,9 @@
     <section class="about" id="intro" aria-labelledby="intro-title">
       <div class="about__pin">
         <div class="about__sheet">
+          <div class="box box--intro" aria-hidden="true"><i class="box__shadow"></i><i class="box__wall box__wall--right"></i><i class="box__wall box__wall--bottom"></i><div class="box__lid"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--intro"></i></div></div>
+          <div class="sheet-clip">
+          <div class="sheet-shade" aria-hidden="true"></div>
           <div class="about__content" data-about-content>
             <h2 class="visually-hidden" id="intro-title">Experience</h2>
             <div class="about__block">
@@ -229,6 +244,7 @@
                 </svg>
             </div>
           </div>
+          </div>
         </div>
       </div>
     </section>
@@ -237,6 +253,8 @@
          they scroll up; an open one stays open. Videos play muted, only while their case
          is open and on screen (main.js) -->
     <section class="work" id="work" aria-labelledby="work-title">
+      <div class="box box--work" aria-hidden="true"><i class="box__shadow"></i><i class="box__wall box__wall--right"></i><i class="box__wall box__wall--bottom"></i><div class="box__lid"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--work"></i></div></div>
+      <div class="sheet-shade" aria-hidden="true"></div>
       <h2 class="visually-hidden" id="work-title">Work</h2>
       <ol class="work__list">
         <li class="case" data-case>
@@ -308,6 +326,8 @@
     <section class="story" id="about" aria-labelledby="story-title">
       <div class="story__pin">
       <div class="story__sheet" data-story-sheet>
+        <div class="box box--story" aria-hidden="true"><i class="box__shadow"></i><i class="box__wall box__wall--right"></i><i class="box__wall box__wall--bottom"></i><div class="box__lid"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--story"></i></div></div>
+        <div class="sheet-clip">
         <h2 class="visually-hidden" id="story-title">About me</h2>
         <div class="story__content" data-story-content>
         <!-- Record (Figma: Group 15): grooves, label and two solid quarter bands, built and
@@ -328,6 +348,7 @@
           <img class="story__wear" src="/assets/photo-wear.png" alt="" loading="lazy" />
         </div>
         <hr class="story__rule story__rule--bottom" />
+        </div>
         </div>
       </div>
       </div>
