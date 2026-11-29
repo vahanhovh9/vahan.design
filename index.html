@@ -4,20 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vahan — Product designer and builder</title>
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@300,400,500,600&display=swap" />
+    <link rel="preload" href="/assets/fonts/Satoshi-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <!-- Background glow: smooth smoky light on black, shifts as you scroll (main.js) -->
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <!-- The flat black canvas's own damage (tape-box/library.mjs) -->
+    <div class="desk wear--canvas" aria-hidden="true"></div>
 
     <!-- Green stage: pinned to the screen. While scrolling, its content stretches, then
          blurs away, and the green box shrinks until it disappears (main.js). -->
-    <!-- Soft shadow behind the green sheet; main.js moves and clips it with the sheet -->
-    <div class="sheet-layer sheet-layer--shadow" data-sheet-layer="shadow" aria-hidden="true"><span></span></div>
-
     <div class="stage" data-stage>
+      <div class="box box--hero" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--hero"></i><i class="box__wear box__wear--right wear--hero"></i><i class="box__wear box__wear--bottom wear--hero"></i><i class="box__wear box__wear--corner wear--hero"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
+      <div class="sheet-clip">
+      <div class="sheet-shade" aria-hidden="true"></div>
       <main class="page">
         <div class="layer layer--back" data-stage-content>
           <!-- Rolling ring graphic behind the portrait (built and animated by main.js) -->
@@ -36,11 +35,19 @@
         <div class="grid grid--cells" aria-hidden="true"></div>
 
         <div class="layer layer--front" data-stage-content>
+          <!-- Hero menu: logo and the vertical menu on the card. It fades with the card's
+               content as you scroll, and the header pill blooms open in its place (main.js) -->
+          <a class="side-logo" href="/" aria-label="Vahan — home"></a>
+          <nav class="side-nav" aria-label="Sections">
+            <a class="side-nav__link" href="#work">Work</a>
+            <a class="side-nav__link" href="#about">About</a>
+            <a class="side-nav__link" href="#articles">Articles</a>
+          </nav>
           <hr class="rule rule--top" />
 
           <h1 class="headline">
-            <span class="headline__line headline__line--1">Hello, I’m Vahan</span>
-            <span class="headline__line headline__line--2">Product designer<br class="br-narrow" /> and builder</span>
+            <span class="headline__line headline__line--1">Hello, I’m Vahan<img class="note note--circle" src="/assets/notes/circle.webp" width="457" height="104" alt="" /></span>
+            <span class="headline__line headline__line--2">AI, Product designer<br class="br-narrow" /> and builder</span>
           </h1>
           <hr class="rule rule--mid" />
 
@@ -52,8 +59,15 @@
               <img class="portrait__photo portrait__plate" data-plate="c" src="/assets/portrait.png" alt="" />
               <!-- Wear lifted from a photo of a scuffed tape box (rubs, ripped-tape marks, chipped edges) -->
               <img class="portrait__wear" src="/assets/photo-wear.png" alt="" />
+              <img class="note note--number" src="/assets/notes/number.webp" width="355" height="98" alt="" />
             </div>
           </div>
+
+          <!-- Pen marks on the box (Figma: the handwriting sheet). See "Handwriting" in styles.css -->
+          <img class="note note--welcome" src="/assets/notes/welcome.webp" width="519" height="247" alt="Handwritten: Welcome!" />
+          <img class="note note--arrow" src="/assets/notes/arrow.webp" width="162" height="51" alt="" />
+          <img class="note note--1989" src="/assets/notes/1989.webp" width="172" height="108" alt="" />
+          <img class="note note--box" src="/assets/notes/box.webp" width="333" height="81" alt="" />
 
           <div class="bio">
             <p>I'm a London-based design generalist with passion for craft, growth and building my own apps and agents</p>
@@ -68,11 +82,12 @@
 
           <ul class="social" aria-label="Elsewhere">
             <li><a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)"><img src="/assets/github.svg" width="42" height="40.9639" alt="" /></a></li>
-            <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"><img src="/assets/linkedin.svg" width="42" height="42" alt="" /></a></li>
-            <li class="social__medium"><a href="https://medium.com/" target="_blank" rel="noopener noreferrer" aria-label="Medium (opens in a new tab)"><img src="/assets/medium.svg" width="47" height="47" alt="" /></a></li>
+            <li><a href="https://www.linkedin.com/in/vahanhovh/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"><img src="/assets/linkedin.svg" width="42" height="42" alt="" /></a></li>
+            <li class="social__medium"><a href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer" aria-label="Medium (opens in a new tab)"><img src="/assets/medium.svg" width="47" height="47" alt="" /></a></li>
           </ul>
         </div>
       </main>
+      </div>
     </div>
 
     <!-- Ink plate filters for the photo: each keeps one channel, white elsewhere, so the
@@ -83,7 +98,9 @@
       <filter id="plate-y" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 1 0 0  0 0 0 1 0" /></filter>
     </svg>
 
-    <!-- Logo and menu stay in place on top of everything -->
+    <!-- Header pill: hidden on the hero (the card has its own vertical menu). Once you
+         scroll and the card's content fades, it blooms open from the logo as a growing
+         circle and stays at the top, with a CV button (main.js) -->
     <header class="chrome" data-chrome>
       <a class="logo" href="/" aria-label="Vahan — home">
         <img src="/assets/logo.svg" width="98.948" height="31.299" alt="" />
@@ -94,20 +111,27 @@
         <a class="nav__link" href="#about">About</a>
         <a class="nav__link" href="#articles">Articles</a>
       </nav>
+      <a class="nav__cv" href="/Vahan-CV.pdf" download><svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M10 2.5V12.5M5.5 8.5L10 13L14.5 8.5M3 17H17" stroke="currentColor" stroke-width="2" /></svg>CV</a>
     </header>
 
-    <!-- About: pinned behind the hero. Over the first screen of scroll the green hero turns
-         into a circle round its rings, goes black and grows into this sheet; then the words
-         turn from blocks into text and the particle graph fans out (main.js). -->
+    <!-- 15 years: pinned. Its box is tossed onto the hero over the first screen of scroll;
+         then the words turn from blocks into text and the particle graph fans out (main.js). -->
     <section class="about" id="intro" aria-labelledby="intro-title">
       <div class="about__pin">
         <div class="about__sheet">
+          <div class="box box--intro" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--intro"></i><i class="box__wear box__wear--right wear--intro"></i><i class="box__wear box__wear--bottom wear--intro"></i><i class="box__wear box__wear--corner wear--intro"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
+          <div class="sheet-clip">
+          <div class="sheet-shade" aria-hidden="true"></div>
           <div class="about__content" data-about-content>
             <h2 class="visually-hidden" id="intro-title">Experience</h2>
             <div class="about__block">
               <hr class="about__rule" />
-              <p class="about__text" data-reveal>I’m a product designer with<br /> <em>15 years</em> of experience across early-stage startups, enterprise, and studio work. I was a founding designer at <em>CodeSignal</em> and <em>Krisp</em>, where I built the product and design practice from zero, and later led design at <em>Perkbox</em>. Currently at <em>HSI</em>.</p>
+              <div class="about__text" data-reveal>
+                <p class="about__lead">I’m a product designer with <em class="about__years">15 years<img class="note note--underline" src="/assets/notes/underline.webp" width="319" height="27" alt="" loading="lazy" decoding="async" /></em> of experience across early-stage startups, enterprise, and studio work.</p>
+                <p>I was a founding designer at <em>CodeSignal</em> and <em>Krisp</em>, where I built the product and design practice from zero, and later led design at <em>Perkbox</em>.<br />Currently Lead Designer at&nbsp;<em>HSI</em>.</p>
+              </div>
             </div>
+            <img class="note note--love" src="/assets/notes/love.webp" width="514" height="457" alt="Handwritten: I love designing and building" loading="lazy" decoding="async" />
             <!-- Particle graph (Figma: Reel graph, Style=Cutout): circles with rounded cut-outs
                  inspired by metal reel-to-reel spools. Particles spring away from the cursor. -->
             <div class="reel-graph" data-reel-graph>
@@ -229,6 +253,7 @@
                 </svg>
             </div>
           </div>
+          </div>
         </div>
       </div>
     </section>
@@ -237,7 +262,9 @@
          they scroll up; an open one stays open. Videos play muted, only while their case
          is open and on screen (main.js) -->
     <section class="work" id="work" aria-labelledby="work-title">
-      <h2 class="visually-hidden" id="work-title">Work</h2>
+      <div class="box box--work" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--work"></i><i class="box__wear box__wear--right wear--work"></i><i class="box__wear box__wear--bottom wear--work"></i><i class="box__wear box__wear--corner wear--work"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
+      <hr class="work__rule" />
+      <h2 class="card-title" id="work-title">Work</h2>
       <ol class="work__list">
         <li class="case" data-case>
           <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
@@ -300,20 +327,23 @@
 
     <!-- About: a white sheet. Text on the left; the photo, printed grey and multiplied onto
          the sheet, on the right, with green record grooves running behind both.
-         It arrives in steps (main.js): a white circle opens where the grooves sit, the
-         grooves fade in from the centre out, then the circle grows into the whole sheet and
-         the text and photo come in. On wide screens it is pinned while that plays.
-         Layout follows the 15 years sheet: the design (1311 × 944) scaled to fit the screen
+         Its box is tossed in once Work has scrolled clear; the grooves, then the text and photo, print in as it
+         lands (main.js). On wide screens it is pinned while that plays and while the
+         Articles box is tossed onto it. The photo starts on the record's centre line.
+         Layout follows the 15 years sheet: the design (1311 × 888) scaled to fit the screen
          and centred when there is room; a single column on narrow or portrait screens. -->
     <section class="story" id="about" aria-labelledby="story-title">
       <div class="story__pin">
       <div class="story__sheet" data-story-sheet>
-        <h2 class="visually-hidden" id="story-title">About me</h2>
+        <div class="box box--story" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--story"></i><i class="box__wear box__wear--right wear--story"></i><i class="box__wear box__wear--bottom wear--story"></i><i class="box__wear box__wear--corner wear--story"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
+        <div class="sheet-clip">
+        <div class="sheet-shade" aria-hidden="true"></div>
         <div class="story__content" data-story-content>
         <!-- Record (Figma: Group 15): grooves, label and two solid quarter bands, built and
              animated by main.js like the rings in the hero -->
         <svg class="story__grooves" viewBox="0 0 482 482" width="482" height="482" fill="none" aria-hidden="true" focusable="false" data-story-grooves></svg>
         <hr class="story__rule story__rule--top" />
+        <h2 class="card-title story__title" id="story-title">My story</h2>
         <div class="story__text">
           <p>My design journey began in my teens, dabbling in game design, which led me to pursue Graphic, Web, and UX Design.</p>
           <p>A career highlight was joining CodeSignal as its founding designer, working alongside Silicon Valley entrepreneurs and learning how digital businesses scale.</p>
@@ -328,11 +358,111 @@
           <img class="story__wear" src="/assets/photo-wear.png" alt="" loading="lazy" />
         </div>
         <hr class="story__rule story__rule--bottom" />
+        <img class="note note--more" src="/assets/notes/more.webp" width="547" height="280" alt="Handwritten: More about me" loading="lazy" decoding="async" />
+        </div>
         </div>
       </div>
       </div>
       <div class="story__spacer" aria-hidden="true"></div>
     </section>
+
+    <!-- Articles: a yellow box tossed onto My story. Its stripes are printed on the board
+         itself (.box__print), so they wrap over the folds under the wear. -->
+    <section class="articles" id="articles" aria-labelledby="articles-title">
+      <div class="box box--articles" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__print"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--articles"></i><i class="box__wear box__wear--right wear--articles"></i><i class="box__wear box__wear--bottom wear--articles"></i><i class="box__wear box__wear--corner wear--articles"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
+      <hr class="articles__rule" />
+      <h2 class="card-title" id="articles-title">Articles</h2>
+      <ul class="articles__list">
+        <li class="article">
+          <a class="article__link" href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer">
+            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">11-07/24</span></span>
+            <span class="article__title">Founders, don’t miss a great opportunity. Learn design.</span>
+            <span class="article__desc">Why and how is design knowledge becoming increasingly vital for tech entrepreneurs?</span>
+            <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        </li>
+        <li class="article">
+          <a class="article__link" href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer">
+            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">08-10/24</span></span>
+            <span class="article__title">A critical yet overlooked skill needed to build an effective design system</span>
+            <span class="article__desc">The real reason why most products don’t have solid Design Systems in place.</span>
+            <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        </li>
+        <li class="article">
+          <a class="article__link" href="https://uxplanet.org/the-future-of-junior-designers-role-4c6aad76c6ef" target="_blank" rel="noopener noreferrer">
+            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">29-05/24</span></span>
+            <span class="article__title">The future of junior designer’s role</span>
+            <span class="article__desc">Why and how should we all help juniors with entering the industry?</span>
+            <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        </li>
+        <li class="article">
+          <a class="article__link" href="https://uxplanet.org/why-many-startups-never-achieve-great-design-and-happy-users-8f5f27df9ae3" target="_blank" rel="noopener noreferrer">
+            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">13-05/24</span></span>
+            <span class="article__title">Why many startups never achieve great design (and happy users)</span>
+            <span class="article__desc">Avoiding the 5 most common mistakes founders make when building a design team and culture in their startups.</span>
+            <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        </li>
+      </ul>
+      <a class="cta articles__cta" href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer"><span>See my blog</span><span class="visually-hidden">(opens in a new tab)</span></a>
+      <img class="note note--medium" src="/assets/notes/medium.webp" width="412" height="555" alt="Handwritten: Read more in my Medium" loading="lazy" decoding="async" />
+    </section>
+
+    <!-- Concept story: five slides, pinned. It plays by itself by moving the page a slide at
+         a time (so the tape runs with it); scrolling or the dots go faster (main.js). The
+         box and the reel are the same two objects throughout, moving from pose to pose. -->
+    <section class="tale" id="story" aria-label="Why tape boxes" data-tale data-slide="0">
+      <div class="tale__pin">
+        <div class="tale__scene">
+          <img class="tale__box" src="/assets/tale/lp35-box.webp" width="900" height="900" alt="A worn BASF LP35 tape box: black with a turquoise stripe" loading="lazy" decoding="async" />
+          <img class="tale__reel" src="/assets/tale/reel.webp" width="457" height="457" alt="A BASF tape reel with an orange label" loading="lazy" decoding="async" />
+          <div class="tale__slide is-on" data-tale-slide>
+            <h2 class="tale__title">Thanks for scrolling so far!</h2>
+            <p class="tale__text">I’m happy to share the story behind my website’s concept and why it means so much to me</p>
+          </div>
+          <div class="tale__slide" data-tale-slide>
+            <h2 class="tale__title">When I was a kid my dad owned many reel to reels</h2>
+          </div>
+          <div class="tale__slide" data-tale-slide>
+            <h2 class="tale__title">Most of them were Soviet but I looooooved these German BASF LP35s</h2>
+          </div>
+          <div class="tale__slide" data-tale-slide>
+            <h2 class="tale__title">Just look at them. Perfect&nbsp;design.</h2>
+          </div>
+          <div class="tale__slide" data-tale-slide>
+            <h2 class="tale__title">That’s when I fell in love with what designers do…</h2>
+            <p class="tale__text">This is why reel to reels and 60s–70s design feel so personal to me</p>
+          </div>
+          <img class="note tale__note tale__note--1" src="/assets/notes/iconic.webp" width="339" height="156" alt="Handwritten: Iconic" loading="lazy" decoding="async" />
+          <img class="note tale__note tale__note--2" src="/assets/notes/beautiful.webp" width="523" height="181" alt="Handwritten: Beautiful" loading="lazy" decoding="async" />
+          <img class="note tale__note tale__note--3" src="/assets/notes/superb.webp" width="417" height="185" alt="Handwritten: Superb!" loading="lazy" decoding="async" />
+          <img class="note tale__note tale__note--4" src="/assets/notes/magical.webp" width="550" height="194" alt="Handwritten: Magical" loading="lazy" decoding="async" />
+          <img class="note tale__note tale__note--5" src="/assets/notes/minimalistic.webp" width="656" height="215" alt="Handwritten: Minimalistic" loading="lazy" decoding="async" />
+          <div class="tale__dots" role="group" aria-label="Story slides">
+            <button class="tale__dot" type="button" aria-label="Slide 1 of 5" aria-current="true" data-tale-dot></button>
+            <button class="tale__dot" type="button" aria-label="Slide 2 of 5" data-tale-dot></button>
+            <button class="tale__dot" type="button" aria-label="Slide 3 of 5" data-tale-dot></button>
+            <button class="tale__dot" type="button" aria-label="Slide 4 of 5" data-tale-dot></button>
+            <button class="tale__dot" type="button" aria-label="Slide 5 of 5" data-tale-dot></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- The end: the tape runs out here and the reels run away (main.js, "Tape end") -->
+    <footer class="outro">
+      <h2 class="outro__title">That’s it! Let’s connect!</h2>
+      <ul class="social outro__social" aria-label="Elsewhere">
+        <li><a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)"><img src="/assets/github.svg" width="42" height="40.9639" alt="" /></a></li>
+        <li><a href="https://www.linkedin.com/in/vahanhovh/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"><img src="/assets/linkedin.svg" width="42" height="42" alt="" /></a></li>
+        <li class="social__medium"><a href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer" aria-label="Medium (opens in a new tab)"><img src="/assets/medium.svg" width="47" height="47" alt="" /></a></li>
+      </ul>
+      <p class="outro__foot"><span>2026 All rights reserved</span><span>Vahan Hovhannisyan</span></p>
+      <img class="note note--scroll" src="/assets/notes/scroll.webp" width="127" height="309" alt="Handwritten: Scroll up to restore the tape!" loading="lazy" decoding="async" />
+      <img class="note note--footers" src="/assets/notes/footers.webp" width="414" height="356" alt="Handwritten: I hate designing footers :(" loading="lazy" decoding="async" />
+    </footer>
 
     <!-- Tape deck: two reels pinned to the viewport edge, driven by scroll (main.js) -->
     <svg class="deck" aria-hidden="true" focusable="false">
@@ -384,6 +514,8 @@
       </defs>
 
       <path class="deck__tape" data-tape />
+      <!-- the green leader spliced to the end of the tape -->
+      <path class="deck__tape deck__tape--leader" data-leader />
       <!-- Picker: 15×48 pill at x=2; inset 0.5 so its 1px outline sits inside, as in Figma -->
       <rect class="deck__picker" x="2.5" width="14" height="47" rx="7" data-picker />
 
