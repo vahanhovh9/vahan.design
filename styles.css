@@ -1,5 +1,16 @@
 @import "./tape-box/wear.css";
 
+/* Satoshi (Indian Type Foundry, ITF Free Font License: assets/fonts/Satoshi-LICENSE.txt).
+   Hosted here, unmodified: the licence doesn't allow subsetting or converting the file,
+   or passing it on (so not in a public repository). */
+@font-face {
+  font-family: "Satoshi";
+  src: url("/assets/fonts/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --color-bg: #a1ff82;
   --color-ink: #000;
@@ -8,7 +19,7 @@
      Thick rules (5px, 2px) keep a little more presence than the thin 0.5px ones. */
   --rule-on-dark: #4d4d4d;
   --rule-on-dark-strong: #8c8c8c;
-  --color-canvas: #000;
+  --color-canvas: #0d0d0d; /* just bright enough for a black shadow to show */
   --color-column: rgba(0, 0, 0, 0.04);
   --color-cell-border: #80ec5c;
   --color-tape: #515151;
@@ -50,15 +61,21 @@
   --row-pitch: calc(var(--row-height) + var(--grid-gap));
   --grid-top: calc(var(--frame-top) + var(--pad-top) - var(--row-height) * 0.59);
 
-  --font-display: "Clash Display", system-ui, sans-serif;
+  --font-display: "Satoshi", system-ui, sans-serif;
+  --title-weight: 900; /* every title: Satoshi Black (its heaviest), set tight */
+  --title-spacing: -0.03em;
 
   /* ---- Tape boxes ----
-     Every card is the lid of a box seen from almost straight above, so only a sliver
-     of its sides shows. One lamp at the top left (45°) lights everything: lids are lit from that
-     corner, the right and bottom sides are in shade, and shadows fall down and to the
-     right. How much of each side shows: */
-  --box-x: 5px;
-  --box-y: 8px;
+     Every card is a box seen from straight above. One lamp at the top left (45°) lights
+     everything: the lit bends are at the top and left, the right and bottom sides fall
+     away into shade, and shadows fall down and to the right.
+     --roll scales the bends and the sides together; the sides show this much: */
+  --card-top: 48px; /* every card: edge to top rule */
+  --card-side: 40px;
+  --card-bottom: 40px;
+  --roll: 1;
+  --side-x: calc(14px * var(--roll));
+  --side-y: calc(16px * var(--roll));
 }
 
 *,
@@ -72,6 +89,11 @@ body {
   margin: 0;
 }
 
+html,
+body {
+  overflow-x: clip; /* both: boxes swing past the side of the screen as they are thrown */
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
@@ -82,7 +104,7 @@ body {
 
 
 /* ---------- Canvas ----------
-   Flat black. Only its own damage (tape-box/) shows it is a surface. */
+   Flat, near black. Only its own damage (tape-box/) shows it is a surface. */
 .desk {
   position: fixed;
   z-index: -1;
@@ -91,8 +113,14 @@ body {
 }
 
 /* ---------- Tape box ----------
-   .box sits behind a card's content and draws the whole object: shadow, two sides, lid.
-   The textures and each card's damage come from tape-box/ (see tape-box/index.html). */
+   .box sits behind a card's content and draws the whole object: a shadow, and one piece of
+   board from the lid to the foot. It bends at the folds and carries on down the right and
+   bottom sides, with its own colour, grain and wear, until it is lost in the shade. So
+   __lid is the whole box: it reaches past the card by --side-x and --side-y, and its
+   outline draws the sides in towards the smaller foot. The shade lies over the wear, so
+   chips turn with the board.
+   The textures, outlines and each card's damage come from tape-box/ (see library.mjs,
+   "The rolled edge", and tape-box/index.html). */
 .box {
   position: absolute;
   z-index: -1;
@@ -105,96 +133,97 @@ body {
   display: block;
 }
 
+/* Bends for dark board, and for bright board */
+.box--intro,
+.box--work {
+  --bend-top: url("/assets/box/dark-top.png");
+  --bend-left: url("/assets/box/dark-left.png");
+  --bend-right: url("/assets/box/dark-right.png");
+  --bend-bottom: url("/assets/box/dark-bottom.png");
+  --bend-tl: url("/assets/box/dark-tl.png");
+  --bend-tr: url("/assets/box/dark-tr.png");
+  --bend-bl: url("/assets/box/dark-bl.png");
+  --bend-br: url("/assets/box/dark-br.png");
+}
+
+.box--hero,
+.box--story,
+.box--articles {
+  --bend-top: url("/assets/box/bright-top.png");
+  --bend-left: url("/assets/box/bright-left.png");
+  --bend-right: url("/assets/box/bright-right.png");
+  --bend-bottom: url("/assets/box/bright-bottom.png");
+  --bend-tl: url("/assets/box/bright-tl.png");
+  --bend-tr: url("/assets/box/bright-tr.png");
+  --bend-bl: url("/assets/box/bright-bl.png");
+  --bend-br: url("/assets/box/bright-br.png");
+}
+
 /* --lit / --face / --dim: the lid from the lamp's corner to the far one; a matte print
    keeps its colour in shade, so these are shades of the ink, not a grey wash */
 .box--hero {
   --lit: #a1ff82; --face: #a1ff82; --dim: #a1ff82; /* the brand green, undimmed */
-  --side: #62b84a; --side-low: #54a53d; --under: #4f9c39; --under-low: #43892f;
   --grain: 0.28; --glint: 0;
 }
 
 .box--intro,
 .box--work {
-  --lit: #1f1f1e; --face: #1a1a1a; --dim: #171717;
-  --side: #0f0f0f; --side-low: #0c0c0c; --under: #0d0d0d; --under-low: #0a0a0a;
+  --lit: #242423; --face: #1a1a1a; --dim: #151515;
   --grain: 0.6; --glint: 0.35;
 }
 
-.box--work {
+.box--articles {
+  --lit: #ffff5a; --face: #ffff5a; --dim: #ffff5a;
+  --grain: 0.4; --glint: 0;
+}
+
+.box--work,
+.box--articles {
   left: var(--frame-left);
   right: var(--frame-side);
 }
 
 .box--story {
   --lit: #f9f8f3; --face: #f6f5f0; --dim: #efede6;
-  --side: #b5b1a6; --side-low: #a5a196; --under: #a19d92; --under-low: #918d82;
   --grain: 0.5; --glint: 0.2;
 }
 
-/* each box shows a different stretch of the worn sides */
-.box--intro { --side-from: -310px; --under-from: -470px; }
-.box--work { --side-from: -720px; --under-from: -930px; }
-.box--story { --side-from: -1010px; --under-from: -220px; }
+/* Each box shows a different stretch of the bends. Whole grain tiles (320px), so the
+   grain still lines up with the lid's. */
+.box--hero { --shift: -640px; }
+.box--work { --shift: -960px; }
+.box--story { --shift: -320px; }
+.box--articles { --shift: -1280px; }
 
-/* Falls from the foot of the box, away from the lamp. --air (main.js) is 0 on the desk
-   and 1 high up: the shadow slides away, softens and thins as the box lifts. */
+/* Black where the foot meets the desk, so the sides run into it, then a soft edge. Both
+   start in from the top right and bottom left corners, as the foot does. --air (main.js)
+   is 0 on the desk and 1 high up: the shadow slides away, softens and thins as the box
+   lifts. Drawn with box-shadow, not blur(): cheap to redraw while Work grows. */
 .box__shadow {
-  inset: 2px 0 0 2px;
-  transform: translate(var(--box-x), var(--box-y));
+  --r: var(--roll);
+  inset: calc(40px * var(--r));
+  border-radius: calc(4px * var(--r));
   box-shadow:
-    calc(1px + var(--air, 0) * 8px) calc(1px + var(--air, 0) * 8px) calc(2px + var(--air, 0) * 10px) rgba(0, 0, 0, calc(0.6 - var(--air, 0) * 0.3)),
-    calc(5px + var(--air, 0) * 24px) calc(5px + var(--air, 0) * 24px) calc(12px + var(--air, 0) * 26px) rgba(0, 0, 0, 0.45);
-}
-
-/* The sides: flat panels sheared down to the desk, meeting at the bottom right corner */
-.box__wall::before,
-.box__wall::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-.box__wall--right {
-  top: 0;
-  left: 100%;
-  width: var(--box-x);
-  height: 100%;
-  transform-origin: 0 0;
-  transform: skewY(atan2(var(--box-y), var(--box-x)));
-  background: linear-gradient(90deg, var(--side), var(--side-low));
-}
-
-.box__wall--bottom {
-  top: 100%;
-  left: 0;
-  width: 100%;
-  height: var(--box-y);
-  transform-origin: 0 0;
-  transform: skewX(atan2(var(--box-x), var(--box-y)));
-  background: linear-gradient(var(--under), var(--under-low));
-}
-
-.box__wall--right::before {
-  background: url("/assets/box/wall-right.png") 0 var(--side-from, 0) / 100% 1300px;
-  opacity: 0.35;
-}
-
-.box__wall--bottom::before {
-  background: url("/assets/box/wall-bottom.png") var(--under-from, 0) 0 / 1300px 100%;
-  opacity: 0.35;
-}
-
-/* the next box's shade falls on the sides too */
-.box__wall::after {
-  background: rgba(0, 0, 0, var(--cover, 0));
+    calc(15.5px * var(--r) + var(--air, 0) * 14px) calc(16.5px * var(--r) + var(--air, 0) * 18px)
+      calc(8px * var(--r) + var(--air, 0) * 20px) calc(41.5px * var(--r)) rgba(0, 0, 0, calc(1 - var(--air, 0) * 0.5)),
+    calc(32.5px * var(--r) + var(--air, 0) * 26px) calc(35px * var(--r) + var(--air, 0) * 30px)
+      calc(18px * var(--r) + var(--air, 0) * 24px) calc(28.5px * var(--r)) rgba(0, 0, 0, calc(0.7 - var(--air, 0) * 0.3));
 }
 
 .box__lid {
   position: absolute;
-  inset: 0;
+  inset: 0 calc(-1 * var(--side-x)) calc(-1 * var(--side-y)) 0;
   overflow: clip; /* not hidden: the light inside is sticky */
-  border-radius: 2px;
+}
+
+/* All the layers of the board are flattened into one picture (the mask does that) before
+   the lid's outline cuts it. Cut one by one, their soft edges let a pale line through. */
+.box__board {
+  position: absolute;
+  inset: 0;
   background: var(--dim);
+  -webkit-mask-image: linear-gradient(#000, #000);
+  mask-image: linear-gradient(#000, #000);
 }
 
 /* The lamp stays put while a long box (Work) scrolls under it, so the light holds to the
@@ -205,6 +234,21 @@ body {
   height: 100%;
   max-height: 100vh;
   background: radial-gradient(125% 135% at 0 0, var(--lit) 0%, var(--face) 42%, var(--dim) 100%);
+}
+
+/* The hero glows from behind its rings instead (Figma: Tape box, Card=Hero) */
+.box--hero .box__light {
+  background: radial-gradient(69% 69% at 58% 41.5%, #75ff48, #a1ff82);
+}
+
+/* Print that runs over the folds: it carries on past the card, down the sides. The grain,
+   wear and shade all lie on top of it. */
+.box__print {
+  right: 0;
+  bottom: 0;
+  width: calc(54.5% + var(--side-x));
+  height: calc(669px + var(--side-y));
+  background: url("/assets/stripes.svg") 0 0 / max(803px, 113%) 100% no-repeat;
 }
 
 .box__grain {
@@ -224,20 +268,82 @@ body {
   mask-image: radial-gradient(95% 100% at 4% 0, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 100%);
 }
 
+/* The damage belongs to the lid: its right and bottom edges are the folds. Wear sits on a
+   fold, not up to it, so the same chips are there again, mirrored over the fold and
+   foreshortened: they wrap down the sides. */
 .box__wear {
-  inset: 0;
+  inset: 0 var(--side-x) var(--side-y) 0;
+  transform-origin: 100% 100%;
 }
 
-/* The folds are rounded: the board rolls towards the lamp at the top and left, and away
-   from it at the right and bottom. Soft, so it never reads as a drawn line. */
-.box__lid::after {
+.box__wear--right { transform: scaleX(-0.6); }
+.box__wear--bottom { transform: scaleY(-0.6); }
+.box__wear--corner { transform: scale(-0.6); }
+
+/* The next box's shade (.sheet-shade) stops at the folds; this carries it on over the sides */
+.box__board::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  box-shadow:
-    inset 1px 1px 1px rgba(255, 250, 238, 0.08),
-    inset -1px -1px 2px rgba(0, 0, 0, 0.12);
+  background:
+    linear-gradient(rgba(0, 0, 0, var(--cover, 0)) 0 0) 100% 0 / var(--side-x) 100% no-repeat,
+    linear-gradient(rgba(0, 0, 0, var(--cover, 0)) 0 0) 0 100% / calc(100% - var(--side-x)) var(--side-y) no-repeat;
+}
+
+/* Strips between the corner tiles. The lit bends also die away from the lamp's corner:
+   an even line all the way round would be a frame. */
+.box__rolls {
+  inset: 0;
+  isolation: isolate;
+}
+
+.box__roll {
+  mix-blend-mode: plus-lighter; /* adds up exactly where tiles and strips cross-fade */
+  --from: calc(44px * var(--roll));
+  --to: calc(56px * var(--roll));
+  inset: 0;
+}
+
+.box__roll--top,
+.box__roll--bottom {
+  inset: 0 0 auto;
+  height: calc(20px * var(--roll));
+  background: var(--bend-top) calc(var(--shift, 0px) * var(--roll)) 0 / calc(1600px * var(--roll)) 100% repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent var(--from), #000 var(--to), #000 35%, rgba(0, 0, 0, 0.4) calc(100% - var(--to)), transparent calc(100% - var(--from)));
+  mask-image: linear-gradient(90deg, transparent var(--from), #000 var(--to), #000 35%, rgba(0, 0, 0, 0.4) calc(100% - var(--to)), transparent calc(100% - var(--from)));
+}
+
+.box__roll--left,
+.box__roll--right {
+  inset: 0 auto 0 0;
+  width: calc(20px * var(--roll));
+  background: var(--bend-left) 0 calc(var(--shift, 0px) * var(--roll)) / 100% calc(1600px * var(--roll)) repeat-y;
+  -webkit-mask-image: linear-gradient(transparent var(--from), #000 var(--to), #000 20%, rgba(0, 0, 0, 0.3) 85%, rgba(0, 0, 0, 0.3) calc(100% - var(--to)), transparent calc(100% - var(--from)));
+  mask-image: linear-gradient(transparent var(--from), #000 var(--to), #000 20%, rgba(0, 0, 0, 0.3) 85%, rgba(0, 0, 0, 0.3) calc(100% - var(--to)), transparent calc(100% - var(--from)));
+}
+
+.box__roll--right {
+  inset: 0 0 0 auto;
+  width: calc(20px * var(--roll) + var(--side-x));
+  background-image: var(--bend-right);
+  -webkit-mask-image: linear-gradient(transparent var(--from), #000 var(--to), #000 calc(100% - var(--to)), transparent calc(100% - var(--from)));
+  mask-image: linear-gradient(transparent var(--from), #000 var(--to), #000 calc(100% - var(--to)), transparent calc(100% - var(--from)));
+}
+
+.box__roll--bottom {
+  inset: auto 0 0;
+  height: calc(20px * var(--roll) + var(--side-y));
+  background-image: var(--bend-bottom);
+  -webkit-mask-image: linear-gradient(90deg, transparent var(--from), #000 var(--to), #000 calc(100% - var(--to)), transparent calc(100% - var(--from)));
+  mask-image: linear-gradient(90deg, transparent var(--from), #000 var(--to), #000 calc(100% - var(--to)), transparent calc(100% - var(--from)));
+}
+
+.box__roll--corners {
+  background:
+    var(--bend-tl) 0 0 / var(--to) no-repeat,
+    var(--bend-tr) 100% 0 / var(--to) no-repeat,
+    var(--bend-bl) 0 100% / var(--to) no-repeat,
+    var(--bend-br) 100% 100% / var(--to) no-repeat;
 }
 
 /* A card's content is clipped to its lid; the sides and shadow are outside this */
@@ -245,6 +351,7 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  border-radius: calc(4px * var(--roll));
 }
 
 /* ---------- Stage: the green box, pinned to the screen ---------- */
@@ -389,8 +496,8 @@ body {
   border-radius: 30px;
   color: inherit;
   font-size: 16px;
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
@@ -457,12 +564,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 0;
+  padding: 18.75px 0;
   border-bottom: 0.5px solid currentColor;
   color: var(--color-ink);
   font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  line-height: 27px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
@@ -523,8 +631,7 @@ body {
   grid-auto-rows: var(--row-height);
 }
 
-/* Ring graphic (radius 338.5): centred 187.4px left of the portrait and 31.3px above its
-   top, so it sits behind the headline and bio, as in the design */
+/* Ring graphic (drawn 677px across, shown at 777.4px): centred 136.7px left of the portrait, so it sits behind the headline and bio, as in the design */
 .roll-anchor {
   position: relative;
   grid-column: 9 / span 3;
@@ -534,8 +641,8 @@ body {
 .roll {
   position: absolute;
   left: calc(-112.4px * var(--vscale) - 338.5px);
-  top: calc(-31.3px * var(--vscale) - 338.5px);
-  transform: scale(var(--vscale));
+  top: calc(-28.8px * var(--vscale) - 338.5px);
+  transform: scale(calc(var(--vscale) * 1.1483));
   overflow: visible;
 }
 
@@ -582,6 +689,16 @@ body {
   height: 100%;
 }
 
+/* ---------- Card titles ---------- */
+
+.card-title {
+  margin: 0;
+  font-size: 58px;
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 64px;
+}
+
 /* ---------- Content ---------- */
 
 .rule {
@@ -599,27 +716,24 @@ body {
   width: calc(8 * var(--track) + var(--col) - 68.67px); /* 928px at 1440 */
 }
 
-/* Headline: "Hello, I'm Vahan" over "Product designer and builder", one line each at
-   67px, running the width of the rules (line boxes match Figma's "normal" line height).
+/* Headline: "Hello, I'm Vahan" over "AI, Product designer and builder", one line each at
+   up to 68px, running the width of the rules (line boxes match Figma's "normal" line height).
    On phones the lines break (.br-narrow). */
 .headline {
   position: absolute;
-  top: calc(var(--grid-top) + var(--row-pitch) + var(--row-height) * 0.1631); /* row 2 */
-  left: calc(var(--content-left) - 4px); /* optical: the H's side bearing */
+  top: calc(var(--grid-top) + var(--row-pitch) + var(--row-height) * 0.1745); /* row 2 */
+  left: calc(var(--content-left) - 6px); /* optical: the H's side bearing */
   margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.232;
+  font-weight: var(--title-weight);
+  line-height: 1.213; /* 82.5px at 68px */
   white-space: nowrap;
 }
 
 .headline__line {
+  position: relative; /* the pen circle hangs off it */
   display: block;
-}
-
-.headline__line {
-  font-size: clamp(32px, min(4.653vw, 6.543vh), 67px);
-  letter-spacing: -0.02em;
+  font-size: clamp(28px, min(5.301vw - 9.9px, 6.641vh), 68px); /* line 2 follows the rule's width and ends with it */
+  letter-spacing: -0.05em; /* here, not on .headline: ems follow this size */
 }
 
 .br-narrow { display: none; }
@@ -656,15 +770,15 @@ body {
   margin: 0;
   font-size: calc(28px * var(--vscale));
   font-weight: 500;
-  letter-spacing: 0;
+  letter-spacing: -0.02em;
   line-height: 1.357; /* 38px at 28px */
 }
 
 /* Social icons: in the middle of the composition, over the rings */
 .social {
   position: absolute;
-  top: calc(var(--grid-top) + 4 * var(--row-pitch) + var(--row-height) * 0.0743); /* row 5 */
-  left: calc(var(--grid-left) + 5 * var(--track) - 2.67px); /* beside the CV button */
+  top: calc(var(--grid-top) + 4 * var(--row-pitch) + var(--row-height) * 0.0518); /* row 5 */
+  left: max(var(--grid-left) + 5 * var(--track) + 8.33px, var(--content-left) + 227px); /* beside the CV button, never under it */
   display: flex;
   align-items: center;
   gap: 37px;
@@ -747,6 +861,11 @@ body {
   stroke: #656565;
   stroke-width: 2;
   stroke-linejoin: round;
+}
+
+/* BASF's leader green, lifted enough to show as a thin line on black */
+.deck__tape--leader {
+  stroke: #2bb467;
 }
 
 .deck__picker {
@@ -837,7 +956,7 @@ body {
   height: 801px; /* bottom rule 849px down the sheet */
   display: flex;
   flex-direction: column;
-  gap: 23px;
+  gap: 25px;
   border-bottom: 0.5px solid var(--rule-on-dark);
 }
 
@@ -850,13 +969,26 @@ body {
   background: var(--rule-on-dark-strong);
 }
 
+/* a middle column: the handwriting is on its left, the graph on its right */
 .about__text {
   --word: #fff;
-  width: 659px;
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.27em; /* 13px at 48px */
+  width: 590px; /* 545px in Figma; Satoshi is wider, and needs this for the same 13 lines */
+  margin-left: 325px;
   font-size: 48px;
-  font-weight: 500;
-  line-height: 1.479; /* 71px at 48px */
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 1.167; /* 56px at 48px */
+}
+
+.about__text p {
+  margin: 0;
+}
+
+.about__lead {
+  --word: #626262;
 }
 
 .about__text em {
@@ -868,6 +1000,7 @@ body {
    the reader scrolls close enough (main.js adds .is-on, in reading order) */
 .word {
   position: relative;
+  white-space: nowrap; /* keeps early-stage on one line */
   color: transparent;
   transition: color 0.18s ease;
 }
@@ -892,11 +1025,11 @@ body {
 }
 
 /* Reel graph: drawn left → right in the SVG, turned upright so the bold reel is at the
-   bottom (left 976, top 185, 300 × 675 in the design) */
+   bottom (left 971, top 106, 300 × 675 in the card) */
 .reel-graph {
   position: absolute;
-  left: 788.5px;
-  top: 285.5px;
+  left: 783.5px;
+  top: 293.5px;
   width: 675px;
   height: 300px;
   transform: rotate(90deg);
@@ -930,7 +1063,8 @@ body {
 
 .is-fluid .about__text {
   width: auto;
-  max-width: 13.73em; /* same measure as the design (659px at 48px) */
+  max-width: 14em;
+  margin-left: 0;
   font-size: var(--about-font);
 }
 
@@ -949,26 +1083,32 @@ body {
    (label, title and one line) and opens when it scrolls up past the middle of the screen:
    the media grows in on the left and the text moves into a 342px column with the results
    at its foot (600 : 342 at 1440 wide). */
-/* Tossed onto the pinned 15 years box (it overlaps it by a screen, main.js), and held
-   at its end (sticky, --work-stick from main.js) while About is tossed onto it */
+/* Tossed onto the pinned 15 years box (it overlaps it by a screen, main.js). It never
+   stops: it scrolls right off the top, clear of About (see .story) */
 .work {
-  position: sticky;
-  top: var(--work-stick, 0px);
+  position: relative;
   margin-top: -100vh;
   z-index: 1;
   scroll-margin-top: var(--frame-top-scrolled); /* the menu's Work link lands below the header */
-  padding: 48px calc(var(--frame-side) + 40px) 48px calc(var(--frame-left) + 40px);
+  padding: var(--card-top) calc(var(--frame-side) + var(--card-side)) var(--card-bottom) calc(var(--frame-left) + var(--card-side));
   color: #fff;
 }
 
-/* the shade of the box landing on it sits on the sheet, not the section */
-.work > .sheet-shade {
-  left: var(--frame-left);
-  right: var(--frame-side);
+.work__rule,
+.articles__rule {
+  height: 5px;
+  margin: 0 0 16px;
+  border: 0;
+  background: var(--color-ink);
+}
+
+.work__rule {
+  height: 2px;
+  background: var(--rule-on-dark-strong);
 }
 
 .work__list {
-  margin: 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -980,10 +1120,6 @@ body {
   padding: 24px 0;
   border-bottom: 0.5px solid var(--rule-on-dark);
   transition: grid-template-columns 0.8s cubic-bezier(0.65, 0, 0.35, 1), column-gap 0.8s cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.case:first-child {
-  border-top: 2px solid var(--rule-on-dark-strong);
 }
 
 .case.is-open {
@@ -1076,14 +1212,15 @@ body {
 .case__title {
   margin: 0 0 4px;
   font-size: 28px;
-  font-weight: 500;
-  line-height: 41px;
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 30px;
 }
 
 .case__desc {
   margin: 0;
   font-size: 18px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -1104,7 +1241,8 @@ body {
 .case__results-title {
   margin: 12px 0 4px;
   font-size: 19px;
-  font-weight: 500;
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
   line-height: 41px;
 }
 
@@ -1121,12 +1259,12 @@ body {
    and the content is the Figma layout (1311 × 944) at its design pixels, scaled to fit
    (main.js sets --story-scale) and centred when there is room to spare (--story-x).
    Narrow or portrait screens get a single column instead (.is-fluid, below). */
-/* tossed onto the end of Work, which holds still under it (sticky) while it comes in;
-   --work-tail (main.js) keeps it back until Work's last case is in the middle of the screen */
+/* About never covers Work: it starts to come up once Work's bottom edge is 20% of the
+   screen from the top (the 80vh gap), and Work keeps scrolling off ahead of it */
 .story {
   position: relative;
   z-index: 1;
-  margin-top: var(--work-tail, 0px);
+  margin-top: 80vh;
 }
 
 /* pinned while the sheet arrives; the spacer is how long it stays (main.js) */
@@ -1137,8 +1275,9 @@ body {
   height: 100dvh;
 }
 
+/* 70vh to print, then a screen more while Articles is tossed onto it */
 .story__spacer {
-  height: 70vh;
+  height: 170vh;
 }
 
 .story__sheet {
@@ -1168,13 +1307,14 @@ body {
   top: 0;
   left: 0;
   width: 1311px;
-  height: 861px;
+  height: 888px;
   transform-origin: 0 0;
   transform: translateX(var(--story-x, 0px)) scale(var(--story-scale, 1));
 }
 
 /* --story-content (main.js) brings in the text, photo, rules and wear at the end */
 .story__rule,
+.story__title,
 .story__text,
 .story__portrait {
   opacity: var(--story-content, 1);
@@ -1186,10 +1326,10 @@ body {
 
 .story__grooves {
   position: absolute;
-  left: 388px;
-  top: 3px;
-  width: 772.6px;
-  height: 772.6px;
+  left: 346.4px; /* its centre line is the photo's left edge */
+  top: 36.3px;
+  width: 795.8px;
+  height: 795.8px;
   overflow: visible;
   color: var(--color-bg); /* the record is drawn in currentColor */
 }
@@ -1208,16 +1348,23 @@ body {
   height: 5px;
 }
 
+/* along the foot of the photo */
 .story__rule--bottom {
-  top: 798px;
+  top: 818px;
   height: 0.5px;
+}
+
+.story__title {
+  position: absolute;
+  left: 40px;
+  top: 69px;
 }
 
 .story__text {
   position: absolute;
-  left: 42px;
-  top: 68px;
-  width: 448px;
+  left: 262px;
+  top: 174px;
+  width: 440px; /* 433px in Figma, plus what Satoshi needs for the same line breaks */
   font-size: 22px;
   font-weight: 500;
   line-height: 38px;
@@ -1229,10 +1376,10 @@ body {
 
 .story__portrait {
   position: absolute;
-  left: 777px;
-  top: 176px;
-  width: 494px;
-  height: 600px;
+  left: 742px;
+  top: 185px;
+  width: 529px;
+  height: 633px;
 }
 
 /* grey print multiplied onto the sheet, so the record shows through its light areas */
@@ -1260,6 +1407,13 @@ body {
    As the 15 years sheet: a column beside the menu (tablets) or below it (phones); main.js
    sets its position and the text size. The sheet grows with its content, so it is not
    pinned: the arrival plays by itself once in view. */
+/* taller than the screen: it scrolls to its end, then holds there (like Work) while
+   Articles is tossed onto it (--story-stick from main.js) */
+.story.is-fluid {
+  position: sticky;
+  top: var(--story-stick, 0px);
+}
+
 .story.is-fluid .story__pin {
   position: relative;
   height: auto;
@@ -1302,6 +1456,12 @@ body {
   height: max(3px, calc(var(--story-font, 20px) * 0.23));
 }
 
+.is-fluid .story__title {
+  position: relative;
+  left: auto;
+  top: auto;
+}
+
 .is-fluid .story__text {
   position: relative;
   left: auto;
@@ -1316,9 +1476,9 @@ body {
   position: relative;
   left: auto;
   top: auto;
-  width: min(100%, 494px);
+  width: min(100%, 529px);
   height: auto;
-  aspect-ratio: 494 / 600;
+  aspect-ratio: 529 / 633;
   align-self: flex-end;
 }
 
@@ -1332,6 +1492,540 @@ body {
   aspect-ratio: 1;
 }
 
+/* ---------- Articles ----------
+   A yellow box, as tall as its list. Tossed onto My story, which is pinned under it. */
+.articles {
+  position: relative;
+  z-index: 2;
+  min-height: calc(100vh - var(--frame-top-scrolled) - var(--frame-bottom));
+  margin: -100vh 0 var(--frame-bottom);
+  padding: var(--card-top) calc(var(--frame-side) + var(--card-side)) var(--card-bottom) calc(var(--frame-left) + var(--card-side));
+  color: var(--color-ink);
+}
+
+.story.is-fluid + .articles {
+  margin-top: 0;
+}
+
+/* the list and the button start a column in (211px), as long as there is room for the
+   handwriting on the right */
+.articles {
+  --indent: clamp(0px, 100vw - var(--frame-left) - var(--frame-side) - 2 * var(--card-side) - 1020px, 211px);
+}
+
+.articles__list {
+  max-width: 753px;
+  margin: 47px 0 0 var(--indent);
+  padding: 0;
+  border-bottom: 0.5px solid #3e3e3e;
+  list-style: none;
+}
+
+.article {
+  border-top: 0.5px solid #3e3e3e;
+}
+
+.article__link {
+  position: relative;
+  display: block;
+  padding: 24px 0 36px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.article .case__meta {
+  --color-bg: var(--color-ink); /* label, line and dot in ink */
+}
+
+.article__title,
+.article__desc {
+  display: block;
+}
+
+.article__title {
+  margin-bottom: 4px;
+  font-size: 28px;
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 30px;
+  text-wrap: balance;
+  text-decoration: underline transparent 1.5px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.article__link:hover .article__title,
+.article__link:focus-visible .article__title {
+  text-decoration-color: currentColor;
+}
+
+.article__link:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
+.article__desc {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.articles__cta {
+  position: static;
+  margin: 30px 0 0 var(--indent);
+  color: #ffff5a;
+}
+
+/* ---------- Concept story ----------
+   Drawn on Figma's 1440 × 1024 frame: --u is one design pixel, fitted to the screen. Each
+   slide gives the box and the reel a pose (centre, size, turn); they glide between them. */
+.tale {
+  --u: min(100vw / 1440, 100vh / 1024);
+  position: relative;
+  z-index: 1;
+  height: 440vh; /* the pinned screen, 4 steps of 75vh, and a rest on the last slide */
+  color: #fff;
+}
+
+.tale__pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: clip;
+}
+
+.tale__scene {
+  position: absolute;
+  left: calc(50% - 720 * var(--u));
+  top: calc(50% - 512 * var(--u));
+  width: calc(1440 * var(--u));
+  height: calc(1024 * var(--u));
+}
+
+.tale__box,
+.tale__reel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(380 * var(--u));
+  height: auto;
+  transform:
+    translate(calc(var(--x) * var(--u) - 50%), calc(var(--y) * var(--u) - 50%))
+    rotate(var(--turn)) scale(var(--size));
+  transition: transform 1.1s cubic-bezier(0.3, 0, 0.15, 1);
+}
+
+.tale__reel {
+  width: calc(309.4 * var(--u));
+  border-radius: 50%;
+}
+
+.tale__box { --x: 1055; --y: 577; --turn: 10.41deg; --size: 1; }
+.tale__reel { --x: 678.5; --y: 729.5; --turn: 66.5deg; --size: 1; }
+
+.tale[data-slide="0"] .tale__box { --x: 1090; --y: 444; --turn: 0deg; --size: 0.7526; }
+.tale[data-slide="0"] .tale__reel { --x: 903; --y: 512; --turn: 0deg; --size: 0.9502; }
+.tale[data-slide="3"] .tale__box { --turn: -10.17deg; }
+.tale[data-slide="3"] .tale__reel { --turn: 169.2deg; }
+.tale[data-slide="4"] .tale__box { --turn: 15.7deg; }
+.tale[data-slide="4"] .tale__reel { --x: 706.5; --y: 712.5; --turn: 114.9deg; }
+
+.tale__slide {
+  position: absolute;
+  left: calc(165 * var(--u));
+  top: calc(334 * var(--u));
+  width: max(300px, 456 * var(--u));
+  opacity: 0;
+  translate: 0 16px;
+  pointer-events: none;
+  transition: opacity 0.3s ease, translate 0.3s ease;
+}
+
+.tale__slide.is-on {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition: opacity 0.6s ease 0.35s, translate 0.6s ease 0.35s;
+}
+
+.tale__title {
+  margin: 0;
+  font-size: max(30px, 48 * var(--u));
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 1.167; /* 56px at 48px */
+}
+
+.tale__text {
+  margin: calc(30 * var(--u)) 0 0;
+  font-size: max(16px, 20 * var(--u));
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/* 8px dots in 24px targets; the current one stretches and fills while it plays */
+.tale__dots {
+  position: absolute;
+  left: calc(165 * var(--u) - 8px);
+  top: calc(640 * var(--u));
+  display: flex;
+}
+
+.tale__dot {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.tale__dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(var(--color-bg) 0 0) 0 0 / 0 100% no-repeat #6b6b6b;
+  transition: width 0.3s ease, background-color 0.2s ease;
+}
+
+.tale__dot:hover::before {
+  background-color: #bdbdbd;
+}
+
+.tale__dot[aria-current]::before {
+  width: 32px;
+  background-size: 100% 100%;
+}
+
+.tale.is-playing .tale__dot[aria-current]::before {
+  animation: tale-fill var(--tale-wait, 5s) linear both;
+}
+
+@keyframes tale-fill {
+  from { background-size: 0 100%; }
+}
+
+.tale__dot:focus-visible {
+  outline: 2px solid #fff;
+  border-radius: 12px;
+}
+
+/* ---------- The end ---------- */
+.outro {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 49px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 0 24px 78px;
+  color: #fff;
+  text-align: center;
+}
+
+.outro__title {
+  margin: 0;
+  font-size: clamp(30px, 3.334vw, 48px);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 1.167;
+}
+
+.social.outro__social {
+  position: static;
+  margin: 0;
+  gap: 37px;
+}
+
+.outro__social img {
+  filter: invert(1);
+}
+
+.outro__social a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
+}
+
+.outro__foot {
+  position: absolute;
+  left: max(153px, calc(var(--frame-left) + 63px));
+  right: 24px;
+  bottom: 29px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: left;
+}
+
+/* the name is centred on the screen, whatever the line on its left */
+.outro__foot span:last-child {
+  position: absolute;
+  left: calc(50vw - max(153px, var(--frame-left) + 63px));
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+/* ---------- Handwriting ----------
+   Pen marks from Vahan's own sheet, as placed in Figma (assets/notes/, saved at 2x).
+   Marks about a word hang off that word in ems, so they follow it in any font. The rest
+   hang off the nearest thing in the layout; the ones that run off the lid are cut at its
+   edge, so they hang off that edge. */
+.note {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Hero: --n is one design pixel */
+.page {
+  --n: min(1px * var(--vscale), 100vw / 1440);
+}
+
+.note--circle {
+  left: 0.06em;
+  top: 0.353em;
+  width: 3.36em;
+}
+
+.note--welcome {
+  top: calc(var(--grid-top) + 2 * var(--row-pitch) + var(--row-height) * 0.1972 + 65 * var(--n));
+  left: calc(var(--grid-left) + 5 * var(--track) - 11.67px - 303.6 * var(--n)); /* beside the bio */
+  width: calc(259.5 * var(--n));
+}
+
+.note--arrow {
+  top: calc(var(--grid-top) + 4 * var(--row-pitch) + var(--row-height) * 0.0349 - 37px); /* over the CV button */
+  left: calc(var(--content-left) + 26px);
+  width: 81px;
+}
+
+.note--1989 {
+  top: calc(var(--grid-top) + 2 * var(--row-pitch) + var(--row-height) * 0.5007 - 33 * var(--n)); /* by the photo's corner */
+  right: var(--frame-side);
+  width: calc(86 * var(--n));
+}
+
+.note--number {
+  right: calc(-60.5 * var(--n));
+  bottom: calc(28 * var(--n));
+  width: calc(177.5 * var(--n));
+}
+
+.note--box {
+  right: calc(var(--frame-side) + 114.5 * var(--n));
+  bottom: var(--frame-bottom);
+  width: calc(166.5 * var(--n));
+}
+
+/* 15 years: drawn under the words once both have turned into text */
+.about__years {
+  position: relative;
+  white-space: nowrap;
+}
+
+.note--underline {
+  left: 5%;
+  top: 0.98em;
+  width: 98%;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.word.is-on + .word.is-on + .note--underline {
+  opacity: 1;
+}
+
+.note--love {
+  left: 54.1px;
+  top: 277.2px;
+  width: 257px;
+}
+
+.note--more {
+  left: 51.0px;
+  top: 628.0px;
+  width: 273.5px;
+  opacity: var(--story-content, 1);
+}
+
+.note--medium {
+  top: 574px;
+  right: var(--frame-side);
+  width: 206px;
+}
+
+/* Narrow or portrait layouts: 15 years has no free column for its note; My story's comes
+   after the text; Articles' moves down beside the button */
+.is-fluid .note--love {
+  display: none;
+}
+
+.is-fluid .note--more {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: min(60%, 230px);
+}
+
+.is-fluid .story__portrait { order: 1; }
+.is-fluid .story__rule--bottom { order: 2; }
+
+@media (max-width: 1229px) {
+  .page .social {
+    gap: 16px; /* clear of the photo */
+  }
+
+  .articles__cta {
+    margin-bottom: 80px;
+  }
+
+  .note--medium {
+    top: auto;
+    bottom: 12px;
+    width: 116px;
+  }
+}
+
+/* Small tablets: the hero's button and icons share what is left beside the photo, and the
+   bio comes down to the button, so there is no room for the arrow */
+@media (min-width: 701px) and (max-width: 1000px) {
+  .page .cta {
+    gap: 8px;
+    padding: 8px 12px 8px 14px;
+    font-size: 16px;
+  }
+
+  .page .social {
+    left: calc(var(--content-left) + 164px);
+    gap: 6px;
+  }
+
+  .page .social img {
+    width: 26px;
+    height: auto;
+  }
+
+  .note--arrow {
+    display: none;
+  }
+}
+
+/* Concept story: one for each slide, coming and going with it */
+.tale__note {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.tale[data-slide="0"] .tale__note--1,
+.tale[data-slide="1"] .tale__note--2,
+.tale[data-slide="2"] .tale__note--3,
+.tale[data-slide="3"] .tale__note--4,
+.tale[data-slide="4"] .tale__note--5 {
+  opacity: 1;
+  transition: opacity 0.6s ease 0.8s; /* written once the box has landed */
+}
+
+.tale__note--1 { left: calc(1046.43 * var(--u)); top: calc(647.74 * var(--u)); width: calc(169.5 * var(--u)); }
+.tale__note--2 { left: calc(835 * var(--u)); top: calc(788 * var(--u)); width: calc(261.5 * var(--u)); }
+.tale__note--3 { left: calc(795 * var(--u)); top: calc(270 * var(--u)); width: calc(208.5 * var(--u)); }
+.tale__note--4 { left: calc(692 * var(--u)); top: calc(275 * var(--u)); width: calc(275 * var(--u)); }
+.tale__note--5 { left: calc(650 * var(--u)); top: calc(277 * var(--u)); width: calc(328 * var(--u)); }
+
+/* The end: one over the bottom reel, one in the corner */
+.note--scroll {
+  left: 69px;
+  bottom: 118px;
+  width: 63.5px;
+}
+
+.note--footers {
+  right: 71px;
+  bottom: 14px;
+  width: 207px;
+}
+
+@media (max-width: 1000px) {
+  .outro__foot {
+    display: flex;
+    gap: 40px;
+  }
+
+  .outro__foot span:last-child {
+    position: static;
+    translate: none;
+  }
+
+  .note--footers {
+    right: 40px;
+    bottom: 76px;
+    width: 160px;
+  }
+}
+
+/* Portrait screens: text on top, the objects under it */
+@media (max-aspect-ratio: 1/1), (max-width: 700px) {
+  .tale {
+    --u: min(100vw / 390, 100vh / 844);
+  }
+
+  .tale__scene {
+    left: calc(50% - 195 * var(--u));
+    top: calc(50% - 422 * var(--u));
+    width: calc(390 * var(--u));
+    height: calc(844 * var(--u));
+  }
+
+  .tale__slide {
+    left: calc(24 * var(--u));
+    top: calc(140 * var(--u));
+    width: calc(342 * var(--u));
+  }
+
+  .tale__title {
+    font-size: calc(34 * var(--u));
+  }
+
+  .tale__text {
+    margin-top: calc(16 * var(--u));
+    font-size: max(16px, 17 * var(--u));
+  }
+
+  .tale__dots {
+    left: calc(24 * var(--u) - 8px);
+    top: calc(770 * var(--u));
+  }
+
+  .tale__box { width: calc(230 * var(--u)); }
+  .tale__reel { width: calc(187 * var(--u)); }
+  .tale .tale__box { --x: 248; --y: 490; }
+  .tale .tale__reel { --x: 125; --y: 645; }
+  .tale[data-slide="0"] .tale__box { --x: 245; --y: 480; }
+  .tale[data-slide="0"] .tale__reel { --x: 140; --y: 530; }
+  .tale[data-slide="4"] .tale__reel { --x: 142; --y: 635; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tale__box,
+  .tale__reel,
+  .tale__slide,
+  .tale__slide.is-on,
+  .tale .tale__note,
+  .note--underline,
+  .tale__dot::before {
+    transition: none;
+  }
+}
+
 /* ---------- Phones (≤ 700px wide) ----------
    16px frame round the sheets (more at the top, where the deck lies), a compact top bar
    for the logo and menu, and the hero stacked in one column that fits one screen. */
@@ -1342,8 +2036,10 @@ body {
     --frame-left: 16px;
     --frame-side: 16px;
     --frame-bottom: 16px;
-    --box-x: 3px;
-    --box-y: 4px;
+    --card-top: 24px;
+    --card-side: 16px;
+    --card-bottom: 24px;
+    --roll: 0.55;
     --wear-scale: 0.6;
   }
 
@@ -1532,12 +2228,99 @@ body {
   .roll {
     left: -338.5px;
     top: -338.5px;
-    transform: scale(0.55);
+    transform: scale(0.63);
   }
 
   /* Work: one column under the top bar; an open case shows its media above the text */
-  .work {
-    padding: 24px calc(var(--frame-side) + 16px) 24px calc(var(--frame-left) + 16px);
+  .card-title {
+    font-size: 36px;
+    line-height: 40px;
+  }
+
+  .box__print {
+    width: calc(70% + var(--side-x));
+    height: calc(320px + var(--side-y));
+    background-size: 384px 100%;
+  }
+
+  .article__title {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .article__desc {
+    font-size: 16px;
+  }
+
+  .article__link {
+    padding: 20px 0 24px;
+  }
+
+  /* the hero's phone layout doesn't apply to these */
+  .articles__cta {
+    margin-top: 24px;
+  }
+
+  .articles__list {
+    margin-top: 16px;
+  }
+
+  /* Handwriting: Welcome sits in the space after "and builder", the number stays on the
+     photo, and the hero's other marks have no room */
+  .page {
+    --n: 0.6px;
+  }
+
+  .note--welcome {
+    grid-area: head;
+    top: auto;
+    left: auto;
+    right: 0;
+    bottom: -2px;
+    width: 120px;
+  }
+
+  .note--number {
+    right: -8px;
+    bottom: 12px;
+  }
+
+  .note--arrow,
+  .note--1989,
+  .note--box {
+    display: none;
+  }
+
+  .page .social {
+    gap: 12px;
+  }
+
+  .outro__foot {
+    left: 16px;
+    right: 16px;
+    bottom: 20px;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .note--scroll {
+    left: 28px;
+    bottom: 76px;
+  }
+
+  .note--footers {
+    right: 20px;
+  }
+
+  .tale__note {
+    left: calc(232 * var(--u));
+    top: calc(650 * var(--u));
+    width: calc(136 * var(--u));
+  }
+
+  .social.outro__social img {
+    width: 42px;
   }
 
   .case,

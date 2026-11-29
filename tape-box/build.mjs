@@ -5,7 +5,7 @@
 import { deflateSync } from "node:zlib";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { LIBRARY, CARDS, SURFACES } from "./library.mjs";
+import { LIBRARY, CARDS, SURFACES, outline } from "./library.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url)), box = `${here}../assets/box/`;
 rmSync(box, { recursive: true, force: true }); // all generated: start clean
@@ -19,10 +19,20 @@ function png({ width, height, data }) {
     len.writeUInt32BE(body.length); sum.writeUInt32BE(crc(t));
     return Buffer.concat([len, t, sum]);
   };
-  const head = Buffer.alloc(13); head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head.set([8, 6, 0, 0, 0], 8);
-  const rows = Buffer.alloc((width * 4 + 1) * height);
-  for (let y = 0; y < height; y++) rows.set(data.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
+  // up to 256 colours fit a palette: the same pixels in a much smaller file
+  const seen = new Map(), at = new Uint8Array(width * height), px = new DataView(data.buffer, data.byteOffset);
+  for (let i = 0; i < at.length && seen.size <= 256; i++) {
+    const c = data[i * 4 + 3] ? px.getUint32(i * 4) : 0; // all clear pixels are one colour
+    if (!seen.has(c)) seen.set(c, seen.size);
+    at[i] = seen.get(c);
+  }
+  const few = seen.size <= 256, size = few ? 1 : 4, from = few ? at : data;
+  const head = Buffer.alloc(13); head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head.set([8, few ? 3 : 6, 0, 0, 0], 8);
+  const rows = Buffer.alloc((width * size + 1) * height);
+  for (let y = 0; y < height; y++) rows.set(from.subarray(y * width * size, (y + 1) * width * size), y * (width * size + 1) + 1);
+  const colours = [...seen.keys()];
+  const palette = few ? [chunk("PLTE", Buffer.from(colours.flatMap((c) => [c >>> 24, (c >>> 16) & 255, (c >>> 8) & 255]))), chunk("tRNS", Buffer.from(colours.map((c) => c & 255)))] : [];
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), ...palette, chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 }
 let total = 0;
 const save = (file, image, count = true) => { const b = png(image); writeFileSync(file, b); if (count) total += b.length; return b.length; };
@@ -42,6 +52,10 @@ for (const [card, { stock, pieces, story }] of Object.entries(CARDS)) {
   if (edges.length < layers.length) css += `\n@media (max-width: 700px) {\n  .wear--${card} {\n    background:\n${edges.map((i) => layers[i]).join(",\n")};\n  }\n}\n`;
   console.log(`${card.padEnd(14)} ${layers.length} pieces, ${(size / 1024).toFixed(0)} KB`);
 }
+css += "\n/* Each box's outline: board is never quite straight, and the sides draw in towards the foot */\n";
+Object.keys(CARDS).filter((card) => card !== "canvas").forEach((card, i) => {
+  css += `.box--${card} .box__lid { clip-path: ${outline(461 + i)}; }\n`;
+});
 writeFileSync(`${here}wear.css`, css);
 for (const d of LIBRARY) { const p = d.make(); for (const stock of ["green", "black", "white"]) save(`${here}specimens/${d.id}-${stock}.png`, p.render(stock), false); }
 console.log(`site total ${(total / 1024).toFixed(0)} KB`);

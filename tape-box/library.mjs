@@ -65,6 +65,7 @@ export const STOCK = {
   green: { board: [252, 252, 226], face: "#a1ff82" },
   black: { board: [188, 180, 164], face: "#1a1a1a" },
   white: { board: [158, 145, 122], face: "#f6f5f0" },
+  yellow: { board: [236, 230, 208], face: "#ffff5a" },
   canvas: { board: [74, 72, 68], face: "#000" }, // worn black, kept darker than the cards' chips
 };
 
@@ -382,7 +383,7 @@ export const LIBRARY = [
 // px from the top (or the bottom) and stay put on the board while it does.
 export const CARDS = {
   canvas: {
-    stock: "canvas", story: "The surface the boxes are thrown on: flat black, scuffed and scratched in the margins around them.",
+    stock: "canvas", story: "The surface the boxes are thrown on: flat and near black, scuffed and scratched in the margins around them.",
     pieces: () => [
       ["tl", corner(51, cornerBare, "tl", { size: 9, spread: 110, chip: 3, amount: 0.3 }), "0 0"],
       ["br", corner(52, cornerBare, "br", { size: 12, spread: 130, chip: 4, amount: 0.4 }), "100% 100%"],
@@ -444,6 +445,17 @@ export const CARDS = {
       ["left", strip("left", 49, chips)({ depth: 4, amount: 0.4 }), "0 34%"],
     ],
   },
+  articles: {
+    stock: "yellow", story: "The one lent to friends. Rubbed at the top right where it was pulled out, its bottom left corner bumped. The face is clean.",
+    pieces: () => [
+      ["tr", corner(61, cornerBare, "tr", { size: 16, spread: 90, chip: 6, amount: 0.5 }), "100% 0"],
+      ["tl", corner(62, cornerBare, "tl", { size: 7, spread: 44, chip: 4, amount: 0.35 }), "0 0"],
+      ["bl", corner(63, cornerCrush, "bl", { size: 62, bend: 0.28, bare: 8 }), "0 100%"],
+      ["br", corner(64, cornerBare, "br", { size: 9, spread: 56, chip: 4, amount: 0.4 }), "100% 100%"],
+      ["top", strip("top", 65, chips)({ depth: 4, amount: 0.4 }), "64% 0"],
+      ["right", strip("right", 66, chips)({ depth: 4, amount: 0.35 }), "100% 58%"],
+    ],
+  },
 };
 
 // ---------- Board ----------
@@ -461,30 +473,131 @@ function relief(size, heightAt, { strength = 1, glints = 0, step = 4 } = {}) {
   }
   return { width: size, height: size, data: out };
 }
+// size of the granules: 1 = about 5.5 × 3.5px. Their height goes with it (see the uses of
+// grain), so smaller ones do not get harsher. The bends use the same grain, so it matches.
+const GRAIN = 0.6;
 // leatherette: bumps a little wider than tall, as on the turquoise LP 35
 const grain = (seed, size, scale) => {
-  const n = noise(seed), cx = Math.round(size / 11), cy = Math.round(size / 7);
+  const n = noise(seed), cx = Math.round(size / (11 * GRAIN)), cy = Math.round(size / (7 * GRAIN));
   return (u, v) => scale * (n(u * cx, v * cy, cx, cy) * 1.5 + n(u * cx * 2, v * cy * 2, cx * 2, cy * 2) * 0.9);
 };
-// the box's sides: smoother board, knocked along the top fold, a seam where the flap
-// tucks in, and scuffs along the bottom where it slides on the desk
-function wall(length, thick, seed, upright) {
-  const p = upright ? new Piece(thick, length, seed) : new Piece(length, thick, seed), n = noise(seed);
-  p.each((x, y, i) => {
-    const s = upright ? y : x, d = upright ? x : y, wobble = n(s * 0.01, 1) * 0.5;
-    const ends = smooth(0, 60, s) * (1 - smooth(length - 60, length, s)); // tiles cleanly
-    p.height[i] = -0.8 * Math.exp(-Math.pow((d - thick * 0.6 - wobble * ends) / 0.55, 2)) + 0.12 * n(x * 0.5, y * 0.5) * ends;
-    const cluster = smooth(0.12, 0.5, n(s * 0.02, 5) + 0.35 * n(s * 0.08, 2)) * ends;
-    const rag = n(x * 0.6, y * 0.6) * 1.2;
-    p.addBare(i, smooth(0, 0.8, cluster * 2.6 + rag * cluster - d) * 0.75);
-    p.addBare(i, smooth(0.2, 0.6, n(s * 0.16, d * 0.5) - (thick - d) * 0.2 + 0.05) * 0.3 * ends);
+// ---------- The rolled edge ----------
+// On a real box the lid does not stop at a line: the same printed board bends over the
+// edge, grain, wear and all, and carries on down the side until it is lost in the shade.
+// Profiles after the LP 35: [px in from the fold, light]. Above 0 is lighter than the lid
+// (warm white), below 0 is darker (black), as opacities. Px below 0 are past the fold, on
+// the side. Towards the lamp (top, left) no side is in view. Away from it (right, bottom)
+// a little is: a soft drop at the fold, then a slow fade to black, with no outer edge.
+// Bright board needs its own set. A fade that is soft on black glows on green or white, so
+// there the drop past the fold is steeper, as on the LP 35's turquoise; and white cannot get
+// any lighter, so its lit edges are drawn by the shade outside them.
+const BEND = {
+  dark: {
+    top: [[0, -0.2], [1.2, -0.28], [2.6, -0.06], [4.8, 0.2], [8, 0.105], [12, 0.035], [18, 0]],
+    left: [[0, -0.24], [1.4, -0.28], [3.8, -0.06], [6.8, 0.06], [11, 0.03], [18, 0]],
+    right: [[-13, -1], [-9, -0.9], [-5, -0.76], [-1.6, -0.62], [0.6, -0.33], [3, -0.2], [7, -0.1], [12, -0.03], [18, 0]],
+    bottom: [[-15, -1], [-10, -0.92], [-5, -0.82], [-1.6, -0.7], [0.6, -0.44], [4, -0.27], [9, -0.12], [14, -0.03], [18, 0]],
+  },
+  bright: {
+    top: [[0, -0.24], [1, -0.17], [2.2, -0.04], [4.2, 0.24], [7.5, 0.1], [11, 0.03], [16, 0]],
+    left: [[0, -0.22], [1.2, -0.15], [2.8, -0.04], [5.6, 0.08], [9, 0.03], [14, 0]],
+    right: [[-13, -1], [-9, -0.96], [-5, -0.9], [-2, -0.82], [-0.7, -0.7], [0.5, -0.2], [2, -0.11], [4.5, -0.05], [9, 0]],
+    bottom: [[-15, -1], [-10, -0.97], [-5, -0.92], [-2, -0.86], [-0.7, -0.76], [0.5, -0.26], [2.2, -0.15], [5.5, -0.06], [11, 0]],
+  },
+};
+const ROLL = 20; // px of lid the bends take up
+const SIDE = { right: 14, bottom: 16 }; // px of side past the fold (--side-x, --side-y in styles.css)
+const TURN = 5, TILE = 56, JOIN = 44; // the lid's corner radius; corner tiles, and where they start to hand over
+const bend = (points, d) => {
+  if (d <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) if (d < points[i][0]) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    return mix(y0, y1, (d - x0) / (x1 - x0));
+  }
+  return 0;
+};
+// the light on one side's bend, s px along it and d px in; tiles every `length`
+function bendAt(tone, side, seed, length) {
+  const n = noise(seed), g = grain(301, 640, 0.62 * GRAIN), upright = side === "left" || side === "right";
+  const along = (s, cell, row) => n(s / cell, row, length / cell);
+  return (s, d) => {
+    // the lid's own grain (same seed, 320px tile) bends the light, so nothing runs straight
+    const bump = (upright ? g(d / 320, s / 320) : g(s / 320, d / 320)) / GRAIN;
+    const steady = side === "top" || side === "left" ? smooth(0.3, 4, d) : 1;
+    // (less on bright board, where a ragged fold shows as a fuzzy edge)
+    const loose = tone === "dark" ? 1 : 0.4;
+    const at = d + (0.9 * along(s, 160, 1.3) + 0.35 * along(s, 32, 4.7) + bump * 0.55) * steady * loose;
+    let v = bend(BEND[tone][side], at);
+    if (v > 0) v *= clamp(0.8 + 0.55 * along(s, 200, 8.1) + 0.25 * along(s, 32, 2.6) + bump * 0.7, 0.15, 1.6);
+    else v *= clamp(1 - bump * 0.16 * (1 + v)); // raised grain still catches a little light in the shade
+    // folds rub first: a few specks on the crest, in clusters (on bright board they would
+    // only be stray white dots)
+    if (tone === "bright") return v;
+    const crest = { top: 4.4, left: 4.4, right: 1.2, bottom: 0.8 }[side];
+    const run = smooth(0.15, 0.6, along(s, 100, 5.5)) * Math.exp(-(((d - crest) / 1.3) ** 2));
+    const speck = run * smooth(0.3, 0.65, along(s, 4, d / 1.6)) * (steady === 1 && SIDE[side] ? 0.2 : 0.34);
+    if (speck > 0.02) v = Math.max(v, speck);
+    return v;
+  };
+}
+function shade(W, H, at) {
+  const out = new Uint8Array(W * H * 4);
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+    const v = at((x + 0.5) / DENSITY, (y + 0.5) / DENSITY);
+    if (v > 0) { out[i] = 255; out[i + 1] = 244; out[i + 2] = 226; }
+    out[i + 3] = Math.min(255, Math.round(Math.abs(v) * 255 / 2) * 2); // even steps: few enough for a palette
+  }
+  return { width: W, height: H, data: out };
+}
+const SEEDS = { top: 451, left: 452, right: 453, bottom: 454 }, RUN = 1600;
+function rollSide(tone, side) {
+  const light = bendAt(tone, side, SEEDS[side], RUN), upright = side === "left" || side === "right";
+  const deep = ROLL + (SIDE[side] ?? 0);
+  return shade((upright ? deep : RUN) * DENSITY, (upright ? RUN : deep) * DENSITY, (x, y) => {
+    const d = upright ? x : y;
+    return light(upright ? y : x, SIDE[side] ? ROLL - d : d);
   });
-  return p.render("black");
+}
+// Round the corners one bend turns into the next. Each tile hands over to the straight
+// strips along both its sides (styles.css).
+function rollCorner(tone, v, h) {
+  const V = bendAt(tone, v, SEEDS[v], RUN), H = bendAt(tone, h, SEEDS[h], RUN);
+  return shade(TILE * DENSITY, TILE * DENSITY, (px, py) => {
+    const ox = h === "left" ? px : TILE - px, oy = v === "top" ? py : TILE - py; // from the tile's outer corner
+    const x = ox - (SIDE[h] ?? 0), y = oy - (SIDE[v] ?? 0); // from the folds
+    const d = x < TURN && y < TURN ? TURN - Math.hypot(TURN - x, TURN - y) : Math.min(x, y);
+    const turn = smooth(-0.45, 0.45, (x - y) / (Math.abs(x) + Math.abs(y) + 0.01)); // 0 on the upright side, 1 on the other
+    return mix(H(py, d), V(px, d), turn) * (1 - clamp((Math.max(ox, oy) - JOIN) / (TILE - JOIN)));
+  });
+}
+
+// The outline of the whole box, as a CSS clip-path. Board is never quite straight: the top
+// and left edges bow and wander by about a pixel. The foot is smaller than the lid, so the
+// right and bottom sides start from nothing at the lid's corners and are cut in at the
+// corner where they meet.
+export function outline(seed) {
+  const n = noise(seed), pts = [], X = "var(--side-x)", Y = "var(--side-y)", f = (v) => +v.toFixed(2);
+  const wander = (t, row) => f(0.15 + 1.1 * Math.sin(Math.PI * t) ** 2 * (row === 2 ? 0.6 : 1) + 0.45 * (1 + n(t * 9, row)) * smooth(0, 0.06, t) * smooth(1, 0.94, t));
+  pts.push("0 5px", "0.5px 2.6px", "1.6px 1.2px", "3.2px 0.3px");
+  for (let i = 1; i < 24; i++) pts.push(`calc((100% - ${X}) * ${f(i / 24)}) ${wander(i / 24, 1)}px`);
+  pts.push(`calc(100% - ${X} - 4px) 0.2px`, `calc(100% - ${X} - 1.6px) 1.2px`, `calc(100% - ${X} - 0.3px) 3px`);
+  const ease = (t) => f(1 - (1 - t) ** 2.2);
+  for (let i = 0; i <= 8; i++) pts.push(`calc(100% - ${X} * ${f(1 - ease(i / 8))}) calc(4px + ${X} * ${f(i / 8 * 1.5)})`);
+  for (let i = 0; i <= 8; i++) { // cut-in corner at the bottom right
+    const t = i / 8 * Math.PI / 2;
+    pts.push(`calc(100% - ${X} * ${f((1 - Math.cos(t)) * 1.1)}) calc(100% - ${Y} * ${f((1 - Math.sin(t)) * 1.1)})`);
+  }
+  for (let i = 8; i >= 0; i--) pts.push(`calc(4px + ${Y} * ${f(i / 8 * 1.5)}) calc(100% - ${Y} * ${f(1 - ease(i / 8))})`);
+  pts.push(`1.4px calc(100% - ${Y} - 1.4px)`, `0.2px calc(100% - ${Y} - 4px)`);
+  for (let i = 23; i > 0; i--) pts.push(`${wander(i / 24, 2)}px calc((100% - ${Y}) * ${f(i / 24)})`);
+  return `polygon(${pts.join(", ")})`;
 }
 
 export const SURFACES = {
-  grain: () => relief(640, grain(301, 640, 0.62), { strength: 0.2, step: 8 }),
-  "grain-lit": () => relief(640, grain(301, 640, 0.62), { glints: 1.7 }),
-  "wall-bottom": () => wall(1300, 24, 431, false),
-  "wall-right": () => wall(1300, 24, 432, true),
+  grain: () => relief(640, grain(301, 640, 0.62 * GRAIN), { strength: 0.2, step: 8 }),
+  "grain-lit": () => relief(640, grain(301, 640, 0.62 * GRAIN), { glints: 1.7 }),
+  ...Object.fromEntries(["dark", "bright"].flatMap((tone) => [
+    ...["top", "left", "right", "bottom"].map((side) => [`${tone}-${side}`, () => rollSide(tone, side)]),
+    ...["top", "bottom"].flatMap((v) => ["left", "right"].map((h) => [`${tone}-${v[0]}${h[0]}`, () => rollCorner(tone, v, h)])),
+  ])),
 };

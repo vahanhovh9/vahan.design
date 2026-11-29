@@ -49,6 +49,7 @@ const SMOOTHING_SECONDS = 0.15;
 
 const deck = document.querySelector(".deck");
 const tape = deck.querySelector("[data-tape]");
+const leaderTape = deck.querySelector("[data-leader]");
 const reels = ["top", "bottom"].map((name, i) => {
   const group = deck.querySelector(`[data-reel="${name}"]`);
   return {
@@ -116,7 +117,11 @@ function updatePacks() {
   for (const reel of reels) {
     const r = reel.radius.toFixed(3);
     reel.disc.setAttribute("r", r);
-    reel.rim.setAttribute("r", (reel.radius - 0.25).toFixed(3));
+    // once the green leader is wound on, it is the outermost wraps of the top pack
+    const wrap = reel === reels[0] ? runout : 0;
+    reel.rim.setAttribute("stroke", wrap ? LEADER_COLOR : "#7a7a7a");
+    reel.rim.setAttribute("stroke-width", (0.5 + 1.7 * wrap).toFixed(2));
+    reel.rim.setAttribute("r", (reel.radius - 0.25 - 0.85 * wrap).toFixed(3));
     for (const l of reel.lines) l.el.style.display = l.r < reel.radius - 0.4 ? "" : "none";
   }
 }
@@ -137,6 +142,70 @@ function leftTangent(cx, cy, r, px, py) {
   return p1[0] < p2[0] ? p1 : p2;
 }
 
+// Tape end. The tape ends in a green leader, as BASF's did. It comes off the bottom reel
+// as you near the end of the page and runs up past the head, until all the tape in view
+// is green. At the very bottom, the tape runs out, as on a real deck. In a blink its end leaves the bottom reel, shoots past the head and onto the top reel. Until
+// then the tape held the two reel motors against each other; with nothing between them
+// they run away: the top reel clockwise, the bottom one anticlockwise. They keep going
+// until you scroll up, which threads the tape back and hands the reels back to the page.
+const LEADER_COLOR = getComputedStyle(leaderTape).stroke;
+const LEADER_FROM = 0.6, LEADER_TO = 0.08; // screens from the end of the page: green starts … fills the run
+const LEADER_SECONDS = 0.35; // the quickest it can run through, so a jump to the end still shows it
+const LEADER_PULL = 110; // tape speed that keeps the reels turning while it does
+const RUNOUT_SECONDS = 0.08, RETHREAD_SECONDS = 0.35;
+const FREE_SPIN = [900, -1440]; // degrees a second: top clockwise, bottom anticlockwise
+const SPIN_UP = [0.9, 0.4]; // seconds; the full top reel is heavier, so it is slower to speed up
+const SPIN_DOWN = 0.12; // seconds; the returning tape brakes them
+let tapeOut = false; // at the end of the page
+let leader = 0; // how much of the run between the reels is green, from the bottom reel up
+let leaderPulling = false; // at the end of the page, but the leader is still running through
+let runout = 0; // 0 threaded … 1 all on the top reel
+let loose = 0; // 0 reels driven by the tape … 1 spinning free
+const free = [0, 0]; // free spin of each reel, degrees a second
+
+function updateTapeEnd(dt) {
+  const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+  const atEnd = left <= 2 && window.scrollY > 0;
+  const want = 1 - clamp01((left / window.innerHeight - LEADER_TO) / (LEADER_FROM - LEADER_TO));
+  const most = reducedMotion.matches ? 1 : dt / LEADER_SECONDS;
+  // the end is all leader, so it stays green until it is threaded again
+  leader = runout > 0 ? 1 : leader + Math.min(most, Math.max(-most, want - leader));
+  leaderPulling = atEnd && leader < 1;
+  if (!tapeOut && atEnd && leader >= 1) {
+    tapeOut = true;
+  } else if (tapeOut && left > 12) {
+    tapeOut = false;
+  }
+  if (reducedMotion.matches) {
+    runout = tapeOut ? 1 : 0;
+    loose = free[0] = free[1] = 0;
+    return false;
+  }
+  runout = Math.min(1, Math.max(0, runout + (tapeOut ? dt / RUNOUT_SECONDS : -dt / RETHREAD_SECONDS)));
+  loose += ((tapeOut ? 1 : 0) - loose) * (1 - Math.exp(-dt / 0.08));
+  for (let i = 0; i < 2; i++) {
+    if (drag?.reel === reels[i]) free[i] = 0; // held by hand
+    else free[i] += ((tapeOut ? FREE_SPIN[i] : 0) - free[i]) * (1 - Math.exp(-dt / (tapeOut ? SPIN_UP[i] : SPIN_DOWN)));
+  }
+  return tapeOut || runout > 0 || loose > 0.01 || leader !== want;
+}
+
+// The tape with its end coming away: along its path while it is still in the head, then a
+// loose tail that lashes about and is wound onto the top reel
+function runoutPath(t1, head, t2, f) {
+  const a = Math.hypot(head[0] - t1[0], head[1] - t1[1]), b = Math.hypot(t2[0] - head[0], t2[1] - head[1]);
+  const length = (a + b) * (1 - runout ** 1.6);
+  if (length >= a) {
+    const k = (length - a) / b;
+    return `M ${f(t1)} L ${f(head)} L ${f([head[0] + (t2[0] - head[0]) * k, head[1] + (t2[1] - head[1]) * k])}`;
+  }
+  const slack = 1 - length / a; // 0 just out of the head … 1 wound on
+  const dir = Math.atan2(head[1] - t1[1], head[0] - t1[0]);
+  const lash = -0.5 * slack * (1.1 + Math.sin(slack * 16)); // away from the edge of the screen
+  const at = (len, turn) => [t1[0] + len * Math.cos(dir + turn), t1[1] + len * Math.sin(dir + turn)];
+  return `M ${f(t1)} Q ${f(at(length * 0.55, -lash * 0.25))} ${f(at(length, lash))}`;
+}
+
 function updateTape() {
   const [a, b] = reels;
   const cx = REEL_LEFT + CENTER;
@@ -144,7 +213,19 @@ function updateTape() {
   const t1 = leftTangent(cx, a.y + CENTER, a.radius, ...head);
   const t2 = leftTangent(cx, b.y + CENTER, b.radius, ...head);
   const f = (p) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
-  tape.setAttribute("d", `M ${f(t1)} L ${f(head)} L ${f(t2)}`);
+  tape.style.visibility = runout > 0 || leader >= 1 ? "hidden" : "";
+  leaderTape.style.visibility = runout >= 1 || leader <= 0 ? "hidden" : "";
+  if (runout > 0) {
+    leaderTape.setAttribute("d", runoutPath(t1, head, t2, f));
+    return;
+  }
+  // where the tape is spliced to the leader, measured along the run from the top reel
+  const upper = Math.hypot(head[0] - t1[0], head[1] - t1[1]), lower = Math.hypot(t2[0] - head[0], t2[1] - head[1]);
+  const at = (upper + lower) * (1 - leader), above = at < upper;
+  const k = above ? at / upper : (at - upper) / lower, [from, to] = above ? [t1, head] : [head, t2];
+  const splice = f([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
+  tape.setAttribute("d", above ? `M ${f(t1)} L ${splice}` : `M ${f(t1)} L ${f(head)} L ${splice}`);
+  leaderTape.setAttribute("d", above ? `M ${splice} L ${f(head)} L ${f(t2)}` : `M ${splice} L ${f(t2)}`);
 }
 
 function updateRotation() {
@@ -166,23 +247,26 @@ function tick(now) {
 
   const dy = window.scrollY - lastScrollY;
   lastScrollY = window.scrollY;
-  const targetSpeed = (dy * TAPE_PER_SCROLL_PX) / dt;
+  const scrolled = (dy * TAPE_PER_SCROLL_PX) / dt;
+  const targetSpeed = leaderPulling ? Math.max(scrolled, LEADER_PULL) : scrolled;
 
   // Ease towards the scroll speed; when scrolling stops this decays (coasting).
   tapeSpeed += (targetSpeed - tapeSpeed) * (1 - Math.exp(-dt / SMOOTHING_SECONDS));
 
+  const ending = updateTapeEnd(dt);
   updatePacks();
   updateTape();
 
   if (!reducedMotion.matches) {
     // Tape leaves both reels on their left side, so scrolling down spins both clockwise.
-    for (const reel of reels) {
-      reel.angle = (reel.angle + ((tapeSpeed * dt) / reel.radius) * (180 / Math.PI)) % 360;
-    }
+    reels.forEach((reel, i) => {
+      const driven = (tapeSpeed / reel.radius) * (180 / Math.PI);
+      reel.angle = (reel.angle + (driven * (1 - loose) + free[i] * loose) * dt) % 360;
+    });
     updateRotation();
   }
 
-  if (Math.abs(tapeSpeed) > 0.02 || dy !== 0) {
+  if (Math.abs(tapeSpeed) > 0.02 || dy !== 0 || ending) {
     rafId = requestAnimationFrame(tick);
   } else {
     tapeSpeed = 0;
@@ -756,31 +840,37 @@ const cases = [...document.querySelectorAll("[data-case]")];
 const workLink = document.querySelector(".chrome .nav__link[href=\"#work\"]");
 const storySection = document.querySelector(".story");
 const storyLink = document.querySelector(".chrome .nav__link[href=\"#about\"]");
+const articlesSection = document.querySelector(".articles");
+const articlesLink = document.querySelector(".chrome .nav__link[href=\"#articles\"]");
+// Where a section starts on the page. Sections that are sticky or being tossed can't be
+// measured where they are, so this adds up the heights and margins of the ones before it.
+function flowTop(section) {
+  let y = 0;
+  for (const el of [aboutSection, workSection, storySection, articlesSection]) {
+    const style = getComputedStyle(el);
+    y += parseFloat(style.marginTop);
+    if (el === section) return y;
+    y += el.offsetHeight + parseFloat(style.marginBottom);
+  }
+  return y;
+}
 function markLink(link, on) {
   if (!link) return;
   link.classList.toggle("is-active", on);
   if (on) link.setAttribute("aria-current", "location"); else link.removeAttribute("aria-current");
 }
-// Work is tossed onto the pinned 15 years box; About onto Work, which holds still at its
-// end (sticky, see stickWork) while About lands on it
+// Work is tossed onto the pinned 15 years box, then scrolls right off. About is tossed in
+// after it, onto the bare desk: the gap between them (.story) keeps it clear of Work
 const frameTopScrolled = () =>
   parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--frame-top-scrolled")) || 0;
-// Work scrolls until its last case sits in the middle of the screen, then holds there
-// (sticky); About starts that much further down, so it only begins to come up once the
-// last case is centred
-function stickWork() {
-  const H = window.innerHeight, last = cases[cases.length - 1];
-  const centre = last.offsetTop + last.offsetHeight / 2; // within Work
-  const stick = Math.min(frameTopScrolled(), H / 2 - centre);
-  workSection.style.setProperty("--work-stick", `${stick.toFixed(1)}px`);
-  // About follows Work in the flow: push it down so its top is at the bottom of the
-  // screen at the moment Work stops
-  const tail = Math.max(0, H - (stick + workSection.offsetHeight));
-  storySection?.style.setProperty("--work-tail", `${tail.toFixed(1)}px`);
+// On narrow screens My story is taller than the screen: it scrolls to its end, then holds
+// there (sticky) while Articles is tossed onto it
+function stickStory() {
+  storySection?.style.setProperty("--story-stick", `${Math.min(0, window.innerHeight - storySection.offsetHeight)}px`);
 }
-new ResizeObserver(stickWork).observe(workSection);
-window.addEventListener("resize", stickWork);
-stickWork();
+new ResizeObserver(stickStory).observe(storySection);
+window.addEventListener("resize", stickStory);
+stickStory();
 
 let storyFrom = null; // About's top (px) when its throw began
 function updateTosses() {
@@ -799,8 +889,12 @@ function updateTosses() {
   else if (storyFrom === null || storyFrom === H) storyFrom = Math.min(H, Math.max(1, storyTop));
   const ts = clamp01((storyFrom - storyTop) / storyFrom);
   tossBox(storySheet, ts, storyFrom, "40% 100%");
-  workSection.style.setProperty("--cover", (HERO_SHADE * easeOutCubic(ts)).toFixed(3));
-  workSection.style.opacity = ts > 0.9 ? (1 - range(ts, 0.9, 1)).toFixed(3) : "";
+  // Articles: tossed onto My story, lands in the sheets' frame like Work
+  const ta = clamp01((H - (flowTop(articlesSection) - window.scrollY)) / (H - ft));
+  tossBox(articlesSection, ta, H - ft, `40% ${(H - ft).toFixed(0)}px`);
+  storySheet.style.setProperty("--cover", (HERO_SHADE * easeOutCubic(ta)).toFixed(3));
+  storySection.style.opacity = ta > 0.9 ? (1 - range(ta, 0.9, 1)).toFixed(3) : "";
+  storySection.style.visibility = ta >= 1 ? "hidden" : "";
 }
 
 // About only shows once every case is open and none is still growing: until then it is
@@ -819,12 +913,12 @@ function storyReady() {
 
 function updateWork() {
   const H = window.innerHeight;
-  // Work holds still at its end (About follows it in the flow), so the last cases would
-  // never scroll far enough to open the usual way: as Work's end comes within 1.5 screens
-  // the next case opens (one at a time), so they have all settled before the last one
-  // reaches the middle of the screen and About comes up. An open case only closes again once Work would still end below the screen
-  // without it.
-  const endTop = storySection ? storySection.getBoundingClientRect().top : Infinity;
+  // The last cases open a little early, one at a time, as Work's end comes near the screen,
+  // so Work has stopped growing well before About can come up. An open case only closes
+  // again once Work would still end below the screen without it. (Work's end is measured
+  // from About, as Work itself is moved about while it is tossed.)
+  const workEnd = storySection
+    ? storySection.getBoundingClientRect().top - parseFloat(getComputedStyle(storySection).marginTop) : Infinity;
   let openedAtEnd = false; // one case per pass at the end, so Work grows a step at a time
   cases.forEach((c, i) => {
     const open = c.classList.contains("is-open");
@@ -834,7 +928,7 @@ function updateWork() {
       want = open ? top <= H * CASE_CLOSE_AT : top <= H * CASE_OPEN_AT;
     } else {
       const prev = cases[i - 1], r = prev.getBoundingClientRect();
-      const nearEnd = open ? endTop - c.offsetHeight * 0.7 <= H * 1.7 : !openedAtEnd && casesMoving === 0 && endTop <= H * 1.5;
+      const nearEnd = open ? workEnd - c.offsetHeight * 0.7 <= H * 1.6 : !openedAtEnd && casesMoving === 0 && workEnd <= H * 1.1;
       want = prev.classList.contains("is-open") &&
         (nearEnd || (open ? r.top <= -r.height * PREV_BACK : r.top <= -r.height * PREV_OFF));
       if (want && !open && nearEnd) openedAtEnd = true;
@@ -845,10 +939,10 @@ function updateWork() {
   storySection?.classList.toggle("is-ready", storyReady());
   updateTosses();
   // the menu marks the section in the middle of the screen
-  const w = workSection.getBoundingClientRect();
-  const st = storySection ? storySection.getBoundingClientRect() : null;
-  markLink(workLink, w.top <= H * 0.5 && w.bottom > H * 0.5 && !(st && st.top <= H * 0.5));
-  markLink(storyLink, !!st && st.top <= H * 0.5 && st.bottom > H * 0.5);
+  // (covered sections can still be stuck there, so it is the last one to reach the middle)
+  const reached = [[articlesSection, articlesLink], [storySection, storyLink], [workSection, workLink]]
+    .find(([section]) => flowTop(section) - window.scrollY <= H * 0.5)?.[1];
+  for (const link of [workLink, storyLink, articlesLink]) markLink(link, link === reached);
 }
 
 // videos: play only while their case is open and on screen (never with reduced motion)
@@ -952,7 +1046,7 @@ function recTick(now) {
 }
 if (recSvg) requestAnimationFrame(recTick);
 
-// ---------- About: the box is tossed onto Work (updateTosses), then printed ----------
+// ---------- About: the box is tossed in (updateTosses), then printed ----------
 // Progress q runs 0 → 1, starting as the box comes up the screen:
 //   0    – 0.44  the grooves fade in, from the centre out (the two solid quarter bands last)
 //   0.45 – 0.8   text, photo, rules and wear come in
@@ -960,10 +1054,9 @@ if (recSvg) requestAnimationFrame(recTick);
 // the end of its pin). Narrow screens (not pinned): it plays over 1.5s once in view.
 const storyPin = document.querySelector(".story__pin");
 const storySpacer = document.querySelector(".story__spacer");
-const storyGrooves = recSvg;
 const grooveOrder = recReveal; // centre first, out to the edge, the solid bands last
 const STORY_PLAY_MS = 1500;
-const STORY_W = 1311, STORY_H = 861; // design size of the sheet
+const STORY_W = 1311, STORY_H = 888; // design size of the sheet
 const storyContent = document.querySelector("[data-story-content]");
 const storyIsFluid = () => storySection.classList.contains("is-fluid");
 
@@ -991,47 +1084,59 @@ function fitStory() {
   set("--story-pad", `${pad}px`);
   set("--col-left", `${left}px`);
   set("--col-top", `${top}px`);
-  // the design's measure: 448px of text at 22px; never above 22px or below 16px
+  // the design's measure: about 440px of text at 22px; never above 22px or below 16px
   set("--story-font", `${Math.max(16, Math.min(22, (colW * 22) / 448)).toFixed(1)}px`);
 }
 
 // The About link (and opening the page at #about) lands where the sheet is whole, not
 // where its arrival starts
 function storyLandingY() {
-  const top = storySection.getBoundingClientRect().top + window.scrollY;
-  if (storyIsFluid()) return top;
-  return top + storySpacer.offsetHeight * 0.9; // q reaches 1 at 85% of the pin
+  const top = flowTop(storySection);
+  return storyIsFluid() ? top : top + storyPrint() * 0.9; // q reaches 1 at 85% of the print
 }
-// Getting there opens the Work cases on the way, which pushes About down, so the cases
-// are opened first and the landing is checked again once the scroll settles.
-function goToStory(smooth) {
-  if (!storySection) return;
-  cases.forEach((c) => c.classList.add("is-open"));
+const LANDINGS = {
+  "#work": () => flowTop(workSection) - frameTopScrolled(),
+  "#about": storyLandingY,
+  "#articles": () => flowTop(articlesSection) - frameTopScrolled(),
+};
+// Getting past Work opens its cases on the way, which pushes everything after it down, so
+// they are opened first and the landing is checked again once the scroll settles.
+let landing = 0; // only the latest link's check runs
+function goTo(hash, smooth) {
+  const landingY = LANDINGS[hash], id = ++landing;
+  if (hash !== "#work") cases.forEach((c) => c.classList.add("is-open"));
   let tries = 0, lastY = -1, still = 0;
-  window.scrollTo({ top: storyLandingY(), behavior: smooth ? "smooth" : "auto" });
+  const giveUp = performance.now() + 8000;
+  const go = () => window.scrollTo({ top: landingY(), behavior: smooth ? "smooth" : "auto" });
+  go();
   const check = () => {
+    if (id !== landing) return;
     const y = window.scrollY;
     still = Math.abs(y - lastY) < 0.5 ? still + 1 : 0;
     lastY = y;
     if (still < 8) return requestAnimationFrame(check); // still moving
-    const want = storyLandingY();
-    if (Math.abs(want - y) > 4 && tries++ < 4) {
+    if (Math.abs(landingY() - y) > 4 && tries++ < 6) {
       still = 0;
-      window.scrollTo({ top: want, behavior: smooth ? "smooth" : "auto" });
+      go();
       requestAnimationFrame(check);
+    } else if (hash !== "#work" && !storyReady() && performance.now() < giveUp) {
+      requestAnimationFrame(check); // a case above is still opening: it will move again
     }
   };
   requestAnimationFrame(check);
 }
-document.querySelectorAll('a[href="#about"]').forEach((a) => a.addEventListener("click", (e) => {
-  if (!storySection) return;
-  e.preventDefault();
-  history.pushState(null, "", "#about");
-  goToStory(!reducedMotion.matches);
-}));
-if (location.hash === "#about" && storySection) {
-  window.addEventListener("load", () => goToStory(false));
-}
+// scrolling by hand takes over
+for (const type of ["wheel", "touchstart"]) window.addEventListener(type, () => { landing++; }, { passive: true });
+document.querySelectorAll("a[href^='#']").forEach((a) => {
+  const hash = a.getAttribute("href");
+  if (!LANDINGS[hash]) return;
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    history.pushState(null, "", hash);
+    goTo(hash, !reducedMotion.matches);
+  });
+});
+if (LANDINGS[location.hash]) window.addEventListener("load", () => goTo(location.hash, false));
 let storyPlay = null; // { start } while playing by time on narrow screens
 let storyQ = -1;
 
@@ -1051,10 +1156,15 @@ function renderStory(q) {
 }
 const easeOut = (t) => 1 - (1 - t) * (1 - t);
 
+// how much of the pin is for printing; the last screen of it is Articles coming in
+function storyPrint() {
+  return storySpacer.offsetHeight * (70 / 170);
+}
+
 function storyProgress() {
   const H = window.innerHeight;
   const top = storyPin.parentElement.getBoundingClientRect().top;
-  const pin = storySpacer.offsetHeight;
+  const pin = storyPrint();
   return clamp01((H * 0.85 - top) / (H * 0.85 + pin * 0.85)); // prints while it flies in
 }
 
@@ -1062,11 +1172,10 @@ function updateStory() {
   if (!storySheet) return;
   if (reducedMotion.matches) { storyPlay = null; renderStory(1); return; }
   if (!storyIsFluid()) { storyPlay = null; renderStory(storyProgress()); return; }
-  // narrow: play once the middle of the grooves (where the circle opens) is on screen;
+  // narrow: play once the sheet is well up the screen (its text is at the top);
   // reset when the sheet is back below the screen
   const top = storySheet.getBoundingClientRect().top, H = window.innerHeight;
-  const gr = storyGrooves.getBoundingClientRect(), gy = gr.top + gr.height / 2;
-  if (!storyPlay && storyQ < 1 && gy < H * 0.8 && gy > H * 0.1) {
+  if (!storyPlay && storyQ < 1 && top < H * 0.6) {
     storyPlay = { start: performance.now() };
     const step = (now) => {
       if (!storyPlay) return;
@@ -1397,3 +1506,82 @@ if (!reducedMotion.matches) {
   const storyPortrait = document.querySelector(".story__portrait");
   if (storyPortrait) splitPlates(storyPortrait);
 }
+
+// ---------- Concept story: plays like a carousel, or scroll it faster ----------
+// The slide follows the scroll. Left alone on a slide for TALE_WAIT, the story scrolls the
+// page on to the next one itself, so the tape deck plays along. Any scrolling, key or dot
+// starts the wait again, and it stops on the last slide. It also waits while the pointer
+// or keyboard focus is on the dots, and never plays by itself with reduced motion.
+const TALE_WAIT = 5000, TALE_MOVE = 1100; // ms
+const tale = document.querySelector("[data-tale]");
+const talePin = tale.querySelector(".tale__pin");
+const taleSlides = [...tale.querySelectorAll("[data-tale-slide]")];
+const taleDotsBox = tale.querySelector(".tale__dots");
+const taleDots = [...tale.querySelectorAll("[data-tale-dot]")];
+tale.style.setProperty("--tale-wait", `${TALE_WAIT}ms`);
+let taleIndex = 0, taleTimer = 0, taleMove = 0;
+
+const taleTop = () => tale.getBoundingClientRect().top + window.scrollY;
+// the last slide gets about half a step more, to rest on before the page moves on
+const taleStep = () => (tale.offsetHeight - talePin.offsetHeight) / (taleSlides.length - 1 + 0.53);
+
+function taleGo(i) {
+  cancelAnimationFrame(taleMove);
+  taleMove = 0;
+  const from = window.scrollY, to = taleTop() + i * taleStep(), start = performance.now();
+  if (reducedMotion.matches) { window.scrollTo(0, to); return; }
+  const step = (now) => {
+    const k = clamp01((now - start) / TALE_MOVE);
+    window.scrollTo(0, lerp(from, to, easeInOut(k)));
+    taleMove = k < 1 ? requestAnimationFrame(step) : 0;
+    if (!taleMove) taleWait();
+  };
+  taleMove = requestAnimationFrame(step);
+}
+
+// start the wait for the next slide again (or stop, if it shouldn't play now)
+function taleWait() {
+  clearTimeout(taleTimer);
+  tale.classList.remove("is-playing");
+  const r = tale.getBoundingClientRect();
+  const pinned = r.top <= 1 && r.bottom >= window.innerHeight - 1;
+  const held = taleDotsBox.matches(":hover") || taleDotsBox.querySelector(":focus-visible");
+  if (taleMove || !pinned || held || document.hidden || reducedMotion.matches || taleIndex >= taleSlides.length - 1) return;
+  void tale.offsetWidth; // restarts the dot's fill
+  tale.classList.add("is-playing");
+  taleTimer = setTimeout(() => taleGo(taleIndex + 1), TALE_WAIT);
+}
+
+function updateTale() {
+  const i = Math.round(Math.min(taleSlides.length - 1, Math.max(0, (window.scrollY - taleTop()) / taleStep())));
+  if (i !== taleIndex) {
+    taleIndex = i;
+    tale.dataset.slide = i;
+    taleSlides.forEach((s, n) => s.classList.toggle("is-on", n === i));
+    taleDots.forEach((d, n) => (n === i ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")));
+  }
+  taleWait();
+}
+
+let taleQueued = false;
+window.addEventListener("scroll", () => {
+  if (taleQueued) return;
+  taleQueued = true;
+  requestAnimationFrame(() => { taleQueued = false; updateTale(); });
+}, { passive: true });
+window.addEventListener("resize", updateTale);
+// taking over: stop moving the page at once
+for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
+  window.addEventListener(type, () => {
+    cancelAnimationFrame(taleMove);
+    taleMove = 0;
+    taleWait();
+  }, { passive: true });
+}
+for (const type of ["pointerenter", "pointerleave", "focusin", "focusout"]) {
+  taleDotsBox.addEventListener(type, () => requestAnimationFrame(taleWait));
+}
+document.addEventListener("visibilitychange", taleWait);
+reducedMotion.addEventListener?.("change", taleWait);
+taleDots.forEach((d, i) => d.addEventListener("click", () => taleGo(i)));
+updateTale();
