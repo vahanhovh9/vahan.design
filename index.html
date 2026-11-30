@@ -115,7 +115,7 @@
     </header>
 
     <!-- 15 years: pinned. Its box is tossed onto the hero over the first screen of scroll;
-         then the words turn from blocks into text and the particle graph fans out (main.js). -->
+         then the particle graph fans out (main.js). -->
     <section class="about" id="intro" aria-labelledby="intro-title">
       <div class="about__pin">
         <div class="about__sheet">
@@ -126,12 +126,12 @@
             <h2 class="visually-hidden" id="intro-title">Experience</h2>
             <div class="about__block">
               <hr class="about__rule" />
-              <div class="about__text" data-reveal>
-                <p class="about__lead">I’m a product designer with <em class="about__years">15 years<img class="note note--underline" src="/assets/notes/underline.webp" width="319" height="27" alt="" loading="lazy" decoding="async" /></em> of experience across early-stage startups, enterprise, and studio work.</p>
+              <div class="about__text">
+                <p class="about__lead">I’m a product designer with <em class="about__years">15 years<img class="note note--underline" src="/assets/notes/underline.webp" width="319" height="27" alt="" loading="lazy" decoding="async" /></em> of experience across <span class="nowrap">early-stage</span> <br class="about__break" />startups, enterprise, and studio&nbsp;work.</p>
                 <p>I was a founding designer at <em>CodeSignal</em> and <em>Krisp</em>, where I built the product and design practice from zero, and later led design at <em>Perkbox</em>.<br />Currently Lead Designer at&nbsp;<em>HSI</em>.</p>
               </div>
             </div>
-            <img class="note note--love" src="/assets/notes/love.webp" width="514" height="457" alt="Handwritten: I love designing and building" loading="lazy" decoding="async" />
+            <img class="note note--love" src="/assets/notes/love.webp" width="600" height="464" alt="Handwritten: I love designing and building" loading="lazy" decoding="async" />
             <!-- Particle graph (Figma: Reel graph, Style=Cutout): circles with rounded cut-outs
                  inspired by metal reel-to-reel spools. Particles spring away from the cursor. -->
             <div class="reel-graph" data-reel-graph>
@@ -338,7 +338,7 @@
         <div class="box box--story" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--story"></i><i class="box__wear box__wear--right wear--story"></i><i class="box__wear box__wear--bottom wear--story"></i><i class="box__wear box__wear--corner wear--story"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
         <div class="sheet-clip">
         <div class="sheet-shade" aria-hidden="true"></div>
-        <div class="story__content" data-story-content>
+        <div class="story__content">
         <!-- Record (Figma: Group 15): grooves, label and two solid quarter bands, built and
              animated by main.js like the rings in the hero -->
         <svg class="story__grooves" viewBox="0 0 482 482" width="482" height="482" fill="none" aria-hidden="true" focusable="false" data-story-grooves></svg>
@@ -410,44 +410,18 @@
       <img class="note note--medium" src="/assets/notes/medium.webp" width="412" height="555" alt="Handwritten: Read more in my Medium" loading="lazy" decoding="async" />
     </section>
 
-    <!-- Concept story: five slides, pinned. It plays by itself by moving the page a slide at
-         a time (so the tape runs with it); scrolling or the dots go faster (main.js). The
-         box and the reel are the same two objects throughout, moving from pose to pose. -->
-    <section class="tale" id="story" aria-label="Why tape boxes" data-tale data-slide="0">
-      <div class="tale__pin">
-        <div class="tale__scene">
-          <img class="tale__box" src="/assets/tale/lp35-box.webp" width="900" height="900" alt="A worn BASF LP35 tape box: black with a turquoise stripe" loading="lazy" decoding="async" />
-          <img class="tale__reel" src="/assets/tale/reel.webp" width="457" height="457" alt="A BASF tape reel with an orange label" loading="lazy" decoding="async" />
-          <div class="tale__slide is-on" data-tale-slide>
-            <h2 class="tale__title">Thanks for scrolling so far!</h2>
-            <p class="tale__text">I’m happy to share the story behind my website’s concept and why it means so much to me</p>
-          </div>
-          <div class="tale__slide" data-tale-slide>
-            <h2 class="tale__title">When I was a kid my dad owned many reel to reels</h2>
-          </div>
-          <div class="tale__slide" data-tale-slide>
-            <h2 class="tale__title">Most of them were Soviet but I looooooved these German BASF LP35s</h2>
-          </div>
-          <div class="tale__slide" data-tale-slide>
-            <h2 class="tale__title">Just look at them. Perfect&nbsp;design.</h2>
-          </div>
-          <div class="tale__slide" data-tale-slide>
-            <h2 class="tale__title">That’s when I fell in love with what designers do…</h2>
-            <p class="tale__text">This is why reel to reels and 60s–70s design feel so personal to me</p>
-          </div>
-          <img class="note tale__note tale__note--1" src="/assets/notes/iconic.webp" width="339" height="156" alt="Handwritten: Iconic" loading="lazy" decoding="async" />
-          <img class="note tale__note tale__note--2" src="/assets/notes/beautiful.webp" width="523" height="181" alt="Handwritten: Beautiful" loading="lazy" decoding="async" />
-          <img class="note tale__note tale__note--3" src="/assets/notes/superb.webp" width="417" height="185" alt="Handwritten: Superb!" loading="lazy" decoding="async" />
-          <img class="note tale__note tale__note--4" src="/assets/notes/magical.webp" width="550" height="194" alt="Handwritten: Magical" loading="lazy" decoding="async" />
-          <img class="note tale__note tale__note--5" src="/assets/notes/minimalistic.webp" width="656" height="215" alt="Handwritten: Minimalistic" loading="lazy" decoding="async" />
-          <div class="tale__dots" role="group" aria-label="Story slides">
-            <button class="tale__dot" type="button" aria-label="Slide 1 of 5" aria-current="true" data-tale-dot></button>
-            <button class="tale__dot" type="button" aria-label="Slide 2 of 5" data-tale-dot></button>
-            <button class="tale__dot" type="button" aria-label="Slide 3 of 5" data-tale-dot></button>
-            <button class="tale__dot" type="button" aria-label="Slide 4 of 5" data-tale-dot></button>
-            <button class="tale__dot" type="button" aria-label="Slide 5 of 5" data-tale-dot></button>
-          </div>
+    <!-- Thank you: one screen, with where the design comes from. The reel can be spun (main.js) -->
+    <section class="tale" id="story" aria-labelledby="tale-title">
+      <div class="tale__scene">
+        <div class="tale__words">
+          <h2 class="tale__title" id="tale-title">Thank you</h2>
+          <p class="tale__text">This website is inspired by my dad’s <span class="nowrap">reel-to-reels</span> and the BASF tape boxes I fell in love with as a kid.</p>
         </div>
+        <div class="tale__pack" data-pack-play>
+          <img class="tale__box" draggable="false" src="/assets/tale/lp35-box.webp" width="900" height="900" alt="A worn BASF LP35 tape box: black with a turquoise stripe" loading="lazy" decoding="async" />
+          <img class="tale__reel" draggable="false" src="/assets/tale/reel.webp" width="457" height="457" alt="A BASF tape reel with an orange label" loading="lazy" decoding="async" />
+        </div>
+        <img class="note tale__note" src="/assets/notes/iconic.webp" width="339" height="156" alt="Handwritten: Iconic" loading="lazy" decoding="async" />
       </div>
     </section>
 
@@ -514,7 +488,8 @@
       </defs>
 
       <path class="deck__tape" data-tape />
-      <!-- the green leader spliced to the end of the tape -->
+      <!-- the green leaders spliced to the start and the end of the tape -->
+      <path class="deck__tape deck__tape--leader" data-leader-start />
       <path class="deck__tape deck__tape--leader" data-leader />
       <!-- Picker: 15×48 pill at x=2; inset 0.5 so its 1px outline sits inside, as in Figma -->
       <rect class="deck__picker" x="2.5" width="14" height="47" rx="7" data-picker />
