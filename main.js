@@ -50,6 +50,7 @@ const SMOOTHING_SECONDS = 0.15;
 const deck = document.querySelector(".deck");
 const tape = deck.querySelector("[data-tape]");
 const leaderTape = deck.querySelector("[data-leader]");
+const startTape = deck.querySelector("[data-leader-start]");
 const reels = ["top", "bottom"].map((name, i) => {
   const group = deck.querySelector(`[data-reel="${name}"]`);
   return {
@@ -142,7 +143,11 @@ function leftTangent(cx, cy, r, px, py) {
   return p1[0] < p2[0] ? p1 : p2;
 }
 
-// Tape end. The tape ends in a green leader, as BASF's did. It comes off the bottom reel
+// Tape start and end. The tape starts with a green leader too: at the top of the page it
+// is the first part of the run, and scrolling winds it onto the top reel, as fast as the
+// one at the end comes off the bottom reel.
+//
+// The tape ends in a green leader, as BASF's did. It comes off the bottom reel
 // as you near the end of the page and runs up past the head, until all the tape in view
 // is green. At the very bottom, the tape runs out, as on a real deck. In a blink its end leaves the bottom reel, shoots past the head and onto the top reel. Until
 // then the tape held the two reel motors against each other; with nothing between them
@@ -150,6 +155,7 @@ function leftTangent(cx, cy, r, px, py) {
 // until you scroll up, which threads the tape back and hands the reels back to the page.
 const LEADER_COLOR = getComputedStyle(leaderTape).stroke;
 const LEADER_FROM = 0.6, LEADER_TO = 0.08; // screens from the end of the page: green starts … fills the run
+const LEADER_START = 0.4; // how much of the run is green at the top of the page, from the top reel down
 const LEADER_SECONDS = 0.35; // the quickest it can run through, so a jump to the end still shows it
 const LEADER_PULL = 110; // tape speed that keeps the reels turning while it does
 const RUNOUT_SECONDS = 0.08, RETHREAD_SECONDS = 0.35;
@@ -158,6 +164,7 @@ const SPIN_UP = [0.9, 0.4]; // seconds; the full top reel is heavier, so it is s
 const SPIN_DOWN = 0.12; // seconds; the returning tape brakes them
 let tapeOut = false; // at the end of the page
 let leader = 0; // how much of the run between the reels is green, from the bottom reel up
+let startLeader = LEADER_START; // the same for the leader at the start, from the top reel down
 let leaderPulling = false; // at the end of the page, but the leader is still running through
 let runout = 0; // 0 threaded … 1 all on the top reel
 let loose = 0; // 0 reels driven by the tape … 1 spinning free
@@ -170,6 +177,8 @@ function updateTapeEnd(dt) {
   const most = reducedMotion.matches ? 1 : dt / LEADER_SECONDS;
   // the end is all leader, so it stays green until it is threaded again
   leader = runout > 0 ? 1 : leader + Math.min(most, Math.max(-most, want - leader));
+  const wantStart = Math.max(0, LEADER_START - Math.max(0, window.scrollY) / window.innerHeight / (LEADER_FROM - LEADER_TO));
+  startLeader += Math.min(most, Math.max(-most, wantStart - startLeader));
   leaderPulling = atEnd && leader < 1;
   if (!tapeOut && atEnd && leader >= 1) {
     tapeOut = true;
@@ -187,7 +196,7 @@ function updateTapeEnd(dt) {
     if (drag?.reel === reels[i]) free[i] = 0; // held by hand
     else free[i] += ((tapeOut ? FREE_SPIN[i] : 0) - free[i]) * (1 - Math.exp(-dt / (tapeOut ? SPIN_UP[i] : SPIN_DOWN)));
   }
-  return tapeOut || runout > 0 || loose > 0.01 || leader !== want;
+  return tapeOut || runout > 0 || loose > 0.01 || leader !== want || startLeader !== wantStart;
 }
 
 // The tape with its end coming away: along its path while it is still in the head, then a
@@ -214,18 +223,24 @@ function updateTape() {
   const t2 = leftTangent(cx, b.y + CENTER, b.radius, ...head);
   const f = (p) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
   tape.style.visibility = runout > 0 || leader >= 1 ? "hidden" : "";
+  startTape.style.visibility = runout > 0 || startLeader <= 0 ? "hidden" : "";
   leaderTape.style.visibility = runout >= 1 || leader <= 0 ? "hidden" : "";
   if (runout > 0) {
     leaderTape.setAttribute("d", runoutPath(t1, head, t2, f));
     return;
   }
-  // where the tape is spliced to the leader, measured along the run from the top reel
+  // each stretch of the run, as fractions of its length from the top reel down
   const upper = Math.hypot(head[0] - t1[0], head[1] - t1[1]), lower = Math.hypot(t2[0] - head[0], t2[1] - head[1]);
-  const at = (upper + lower) * (1 - leader), above = at < upper;
-  const k = above ? at / upper : (at - upper) / lower, [from, to] = above ? [t1, head] : [head, t2];
-  const splice = f([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
-  tape.setAttribute("d", above ? `M ${f(t1)} L ${splice}` : `M ${f(t1)} L ${f(head)} L ${splice}`);
-  leaderTape.setAttribute("d", above ? `M ${splice} L ${f(head)} L ${f(t2)}` : `M ${splice} L ${f(t2)}`);
+  const bend = upper / (upper + lower);
+  const at = (k) => {
+    const [from, to, n] = k < bend ? [t1, head, k / bend] : [head, t2, (k - bend) / (1 - bend)];
+    return f([from[0] + (to[0] - from[0]) * n, from[1] + (to[1] - from[1]) * n]);
+  };
+  const stretch = (k0, k1) => `M ${at(k0)}${k0 < bend && k1 > bend ? ` L ${f(head)}` : ""} L ${at(k1)}`;
+  const end = 1 - leader, begin = Math.min(startLeader, end);
+  startTape.setAttribute("d", stretch(0, begin));
+  tape.setAttribute("d", stretch(begin, end));
+  leaderTape.setAttribute("d", stretch(end, 1));
 }
 
 function updateRotation() {
@@ -558,7 +573,6 @@ const aboutSection = document.querySelector(".about");
 const chrome = document.querySelector("[data-chrome]");
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const range = (p, a, b) => clamp01((p - a) / (b - a));
-const easeInOut = (t) => t * t * (3 - 2 * t);
 const easeIn = (t) => t * t;
 const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -653,19 +667,14 @@ window.addEventListener("resize", queueStage);
 reducedMotion.addEventListener?.("change", queueStage);
 updateStage();
 
-// ---------- About: words from blocks, particle graph fans out ----------
+// ---------- 15 years: the particle graph fans out ----------
 // The section is pinned behind the hero from the top; it shows once the hero has grown
-// into it (1 screen of scroll), then over the next screen:
-//   0 – 75%   words swap from solid blocks to text, one at a time in reading order
-//   15 – 100% the faint particles slide out of the bold one to their places, rolling as they go
-// and then, over a third screen (still pinned), it leaves:
-//   the text fades, the black sheet melts into the page, and the particles roll back
-//   into the bold one, as they started; the pin lets go as the sheet finishes fading, so
-//   the graph folds while it scrolls up and the Work list comes in under it
+// into it (1 screen of scroll), with all its text in place. From the moment the box
+// appears until the end of the next screen, the faint particles slide out of the bold one
+// to their places, rolling as they go.
 
 const ABOUT_DESIGN_W = 1311, ABOUT_DESIGN_H = 880;
-const ABOUT_FROM = 1, ABOUT_TO = 2; // in screens of scroll
-const REVEAL_END = 0.75, SPREAD_START = 0.15;
+const ABOUT_FROM = THROW[0], ABOUT_TO = 2; // in screens of scroll: the box appears … all spread out
 const GRAPH_ANCHOR = 525; // bold reel centre (SVG units); the others start stacked on it
 const GRAPH_START = 0.06; // how far apart they start (fraction of their final distance)
 const GRAPH_REEL_R = 150;
@@ -673,28 +682,6 @@ const GRAPH_REEL_R = 150;
 
 const aboutSheet = document.querySelector(".about__sheet");
 const aboutContent = document.querySelector("[data-about-content]");
-
-// wrap each word of the text in a span (keeps <em> and <br> as they are)
-const words = [];
-(function splitWords(node) {
-  for (const child of [...node.childNodes]) {
-    if (child.nodeType === Node.TEXT_NODE) {
-      const frag = document.createDocumentFragment();
-      for (const part of child.textContent.split(/(\s+)/)) {
-        if (!part) continue;
-        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
-        const w = document.createElement("span");
-        w.className = "word";
-        w.textContent = part;
-        words.push(w);
-        frag.appendChild(w);
-      }
-      child.replaceWith(frag);
-    } else if (child.nodeType === Node.ELEMENT_NODE) {
-      splitWords(child);
-    }
-  }
-})(document.querySelector("[data-reveal]"));
 
 const graph = document.querySelector("[data-reel-graph]");
 const graphSvg = graph.querySelector("svg");
@@ -725,7 +712,7 @@ const graphAxles = [...graph.querySelectorAll("[data-axle-line]")];
 // Anything narrower or portrait: a fluid column beside the menu (tablets) or below it
 // (phones); the text size is fitted to the room left, and the graph lies flat under it.
 const ABOUT_FLUID_BELOW = 1000; // sheet width (px) under which the fluid layout is used
-const ABOUT_FONT_MAX = 48, ABOUT_FONT_MIN = 16;
+const ABOUT_FONT_MAX = 40, ABOUT_FONT_MIN = 16;
 let ABOUT_PAD = 24; // 16 on phones
 const aboutBlock = document.querySelector(".about__block");
 const aboutText = document.querySelector(".about__text");
@@ -788,18 +775,11 @@ function fitAbout() {
   }
 }
 
-let wordsOn = -1;
 function updateAbout() {
   const s = reducedMotion.matches ? 1
     : range(window.scrollY / window.innerHeight, ABOUT_FROM, ABOUT_TO);
 
-  const on = Math.round(range(s, 0, REVEAL_END) * words.length);
-  if (on !== wordsOn) {
-    words.forEach((w, i) => w.classList.toggle("is-on", i < on));
-    wordsOn = on;
-  }
-
-  const spread = lerp(GRAPH_START, 1, easeInOut(range(s, SPREAD_START, 1)));
+  const spread = lerp(GRAPH_START, 1, s + s * s - s * s * s); // moves at once, settles gently
   const at = (x) => GRAPH_ANCHOR - (GRAPH_ANCHOR - x) * spread;
   for (const r of graphReels) {
     r.x = at(r.cx);
@@ -997,7 +977,6 @@ const BREATH_SCROLL = 0.004; // extra swing per unit of tape speed while scrolli
 
 const recSvg = document.querySelector("[data-story-grooves]");
 const recGrooves = []; // { el, r } — each groove one whole circle
-const recReveal = []; // elements in reveal order: centre first, out to the edge, solid bands last
 const REC_IN = (REC_GROOVES[REC_GROOVES.length - 1][0] + REC_GROOVES[REC_GROOVES.length - 1][1]) / 2;
 const REC_OUT = (REC_GROOVES[0][0] + REC_GROOVES[0][1]) / 2;
 if (recSvg) {
@@ -1010,15 +989,12 @@ if (recSvg) {
   };
   const circle = ([ri, ro]) => add("circle", { cx: REC_C, cy: REC_C, r: ((ri + ro) / 2).toFixed(2), stroke: "currentColor", "stroke-width": (ro - ri).toFixed(2) });
   for (const g of REC_GROOVES) recGrooves.push({ el: circle(g), r: (g[0] + g[1]) / 2 });
-  const rings = REC_RINGS.map(circle);
+  REC_RINGS.forEach(circle);
   // solid quarter bands, drawn last, over the grooves
-  const solids = REC_SOLID_AT.map((a0) => {
+  REC_SOLID_AT.forEach((a0) => {
     const [ri, ro] = REC_SOLID, a1 = a0 + Math.PI / 2;
-    return add("path", { d: `M ${p(ro, a0)} A ${ro} ${ro} 0 0 1 ${p(ro, a1)} L ${p(ri, a1)} A ${ri} ${ri} 0 0 0 ${p(ri, a0)} Z`, fill: "currentColor" });
+    add("path", { d: `M ${p(ro, a0)} A ${ro} ${ro} 0 0 1 ${p(ro, a1)} L ${p(ri, a1)} A ${ri} ${ri} 0 0 0 ${p(ri, a0)} Z`, fill: "currentColor" });
   });
-  recReveal.push([rings[1]], [rings[0]]);
-  for (let i = recGrooves.length - 1; i >= 0; i--) recReveal.push([recGrooves[i].el]);
-  recReveal.push(solids);
 }
 
 // gradient strength: each groove's place between the innermost and outermost is raised to
@@ -1046,19 +1022,10 @@ function recTick(now) {
 }
 if (recSvg) requestAnimationFrame(recTick);
 
-// ---------- About: the box is tossed in (updateTosses), then printed ----------
-// Progress q runs 0 → 1, starting as the box comes up the screen:
-//   0    – 0.44  the grooves fade in, from the centre out (the two solid quarter bands last)
-//   0.45 – 0.8   text, photo, rules and wear come in
-// Wide screens: q follows the scroll (from when the section is 15% up the screen to near
-// the end of its pin). Narrow screens (not pinned): it plays over 1.5s once in view.
-const storyPin = document.querySelector(".story__pin");
-const storySpacer = document.querySelector(".story__spacer");
-const grooveOrder = recReveal; // centre first, out to the edge, the solid bands last
-const STORY_PLAY_MS = 1500;
+// ---------- About: layout ----------
+// The box is tossed in (updateTosses) with everything already printed on it, so it is
+// whole wherever the scrolling stops.
 const STORY_W = 1311, STORY_H = 888; // design size of the sheet
-const storyContent = document.querySelector("[data-story-content]");
-const storyIsFluid = () => storySection.classList.contains("is-fluid");
 
 // Layout, as fitAbout(): wide landscape screens get the Figma layout scaled to fit and
 // centred when there is room; anything narrower or portrait gets a column beside the
@@ -1088,15 +1055,9 @@ function fitStory() {
   set("--story-font", `${Math.max(16, Math.min(22, (colW * 22) / 448)).toFixed(1)}px`);
 }
 
-// The About link (and opening the page at #about) lands where the sheet is whole, not
-// where its arrival starts
-function storyLandingY() {
-  const top = flowTop(storySection);
-  return storyIsFluid() ? top : top + storyPrint() * 0.9; // q reaches 1 at 85% of the print
-}
 const LANDINGS = {
   "#work": () => flowTop(workSection) - frameTopScrolled(),
-  "#about": storyLandingY,
+  "#about": () => flowTop(storySection),
   "#articles": () => flowTop(articlesSection) - frameTopScrolled(),
 };
 // Getting past Work opens its cases on the way, which pushes everything after it down, so
@@ -1137,70 +1098,10 @@ document.querySelectorAll("a[href^='#']").forEach((a) => {
   });
 });
 if (LANDINGS[location.hash]) window.addEventListener("load", () => goTo(location.hash, false));
-let storyPlay = null; // { start } while playing by time on narrow screens
-let storyQ = -1;
 
-function renderStory(q) {
-  if (!storySheet) return;
-  if (q === storyQ) return;
-  storyQ = q;
-  storySheet.classList.toggle("is-whole", q >= 1);
-  storySheet.classList.toggle("is-solid", q >= 0.5);
-  const n = grooveOrder.length;
-  grooveOrder.forEach((els, i) => {
-    const a = (i / n) * 0.38;
-    const o = range(q, a, a + 0.06).toFixed(3);
-    for (const el of els) el.style.opacity = o;
-  });
-  storySheet.style.setProperty("--story-content", easeInOut(range(q, 0.45, 0.8)).toFixed(3));
-}
-const easeOut = (t) => 1 - (1 - t) * (1 - t);
-
-// how much of the pin is for printing; the last screen of it is Articles coming in
-function storyPrint() {
-  return storySpacer.offsetHeight * (70 / 170);
-}
-
-function storyProgress() {
-  const H = window.innerHeight;
-  const top = storyPin.parentElement.getBoundingClientRect().top;
-  const pin = storyPrint();
-  return clamp01((H * 0.85 - top) / (H * 0.85 + pin * 0.85)); // prints while it flies in
-}
-
-function updateStory() {
-  if (!storySheet) return;
-  if (reducedMotion.matches) { storyPlay = null; renderStory(1); return; }
-  if (!storyIsFluid()) { storyPlay = null; renderStory(storyProgress()); return; }
-  // narrow: play once the sheet is well up the screen (its text is at the top);
-  // reset when the sheet is back below the screen
-  const top = storySheet.getBoundingClientRect().top, H = window.innerHeight;
-  if (!storyPlay && storyQ < 1 && top < H * 0.6) {
-    storyPlay = { start: performance.now() };
-    const step = (now) => {
-      if (!storyPlay) return;
-      const q = clamp01((now - storyPlay.start) / STORY_PLAY_MS);
-      renderStory(q);
-      if (q < 1) requestAnimationFrame(step); else storyPlay = null;
-    };
-    requestAnimationFrame(step);
-  } else if (!storyPlay && top > H * 1.1) {
-    renderStory(0);
-  }
-}
-
-let storyQueued = false;
-function queueStory() {
-  if (storyQueued) return;
-  storyQueued = true;
-  requestAnimationFrame(() => { storyQueued = false; updateStory(); queueStage(); });
-}
-window.addEventListener("scroll", queueStory, { passive: true });
-window.addEventListener("resize", () => { fitStory(); storyQ = -1; queueStory(); });
+window.addEventListener("resize", fitStory);
 fitStory();
-document.fonts?.ready.then(() => { fitStory(); storyQ = -1; queueStory(); });
-reducedMotion.addEventListener?.("change", queueStory);
-updateStory();
+document.fonts?.ready.then(fitStory);
 
 // ---------- Hover effects: shared pointer tracking ----------
 
@@ -1258,172 +1159,6 @@ function springStep(s, k, dt, max) {
   const m = Math.hypot(s.x, s.y);
   if (m > max) { s.x *= max / m; s.y *= max / m; }
   return m > 0.2 || Math.hypot(s.vx, s.vy) > 1;
-}
-
-// ---------- Headline: letters melt into liquid that stretches toward the mouse ----------
-// While the mouse is over the headline, the text is drawn by a small WebGL shader
-// instead of the DOM (the DOM text stays for screen readers and selection, just
-// transparent). Near the cursor the letters melt: their ink is blurred and re-thresholded
-// so neighbouring strokes fuse like liquid, it is pulled out toward the cursor, drags
-// behind fast moves, wobbles a little and leaves a soft dark glow. If the mouse rests on
-// the headline the melt stays; it flows back into crisp type once the mouse leaves.
-
-const MELT_RADIUS = 120; // px, how far from the cursor letters melt
-const MELT_PULL = 42; // px, how far ink is stretched toward the cursor
-const MELT_PAD = 90; // px of room around the text for stretched ink
-
-function meltHeadline(headline) {
-  const canvas = document.createElement("canvas");
-  canvas.className = "headline__melt";
-  canvas.setAttribute("aria-hidden", "true");
-  const gl = canvas.getContext("webgl", { premultipliedAlpha: false, antialias: false });
-  if (!gl) return;
-  headline.append(canvas);
-
-  const vs = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-  const fs = `precision highp float;
-uniform sampler2D u_tex, u_soft; uniform vec2 u_size, u_head, u_tail; uniform float u_melt, u_time, u_dpr;
-float ink(vec2 p){ return texture2D(u_tex, p / u_size).a; }
-void main(){
-  vec2 p = vec2(gl_FragCoord.x, u_size.y - gl_FragCoord.y);
-  float R = ${MELT_RADIUS.toFixed(1)} * u_dpr;
-  vec2 d = p - u_head; float r = length(d);
-  float w = exp(-r * r / (R * R)) * u_melt;                 // melt around the cursor
-  vec2 dt = p - u_tail;
-  float wt = exp(-dot(dt, dt) / (R * R * 0.7)) * u_melt;     // and along the trail
-  float W = max(w, wt * 0.8);
-  // stretch toward the cursor: sample further away from it (eased to 0 at the cursor)
-  vec2 dir = r > 0.001 ? d / r : vec2(0.0);
-  vec2 s = p + dir * ${MELT_PULL.toFixed(1)} * u_dpr * w * smoothstep(0.0, 45.0 * u_dpr, r);
-  // drag: ink trails the movement (head ahead of tail)
-  s += (u_tail - u_head) * 0.55 * wt;
-  // slow liquid wobble
-  s += vec2(sin(p.y * 0.04 / u_dpr + u_time * 2.1), cos(p.x * 0.033 / u_dpr + u_time * 1.7)) * 3.5 * u_dpr * W;
-  // melt: blur the ink, then threshold so strokes fuse like droplets
-  float rad = (1.5 + 10.0 * W) * u_dpr;
-  float b = ink(s) * 0.2;
-  for (int i = 0; i < 8; i++) {
-    float a = float(i) * 0.7853982;
-    vec2 o = vec2(cos(a), sin(a));
-    b += ink(s + o * rad) * 0.06 + ink(s + o * rad * 0.45) * 0.04;
-  }
-  // wide, soft halo of the same (stretched) ink, from a pre-blurred copy of the text
-  float g = texture2D(u_soft, s / u_size).a;
-  float crisp = ink(s);
-  float goo = smoothstep(0.3, 0.52, b);
-  float a = mix(crisp, goo, smoothstep(0.04, 0.35, W));
-  float halo = smoothstep(0.0, 0.6, g) * 0.6 * smoothstep(0.05, 0.6, W);
-  a = a + (1.0 - a) * halo;                                    // soft dark glow around the melt
-  gl_FragColor = vec4(0.0, 0.0, 0.0, a);
-}`;
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); return; }
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const makeTex = (unit) => {
-    const t = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    return t;
-  };
-  const tex = makeTex(0), soft = makeTex(1);
-  gl.uniform1i(gl.getUniformLocation(prog, "u_tex"), 0);
-  gl.uniform1i(gl.getUniformLocation(prog, "u_soft"), 1);
-  const U = (n) => gl.getUniformLocation(prog, n);
-  const u = { size: U("u_size"), head: U("u_head"), tail: U("u_tail"), melt: U("u_melt"), time: U("u_time"), dpr: U("u_dpr") };
-
-  // Rasterise the headline exactly where the DOM draws it (in the headline's own,
-  // unscaled coordinates, so it also works while the stage is shrinking)
-  let dpr = 1, scale = 1;
-  const raster = () => {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = headline.offsetWidth + 2 * MELT_PAD, H = headline.offsetHeight + 2 * MELT_PAD;
-    canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    const hb = headline.getBoundingClientRect();
-    scale = headline.offsetWidth / hb.width || 1;
-    const c = document.createElement("canvas");
-    c.width = canvas.width; c.height = canvas.height;
-    const g = c.getContext("2d");
-    g.scale(dpr, dpr);
-    g.fillStyle = "#000";
-    g.textBaseline = "alphabetic";
-    for (const line of headline.querySelectorAll(".headline__line")) {
-      const cs = getComputedStyle(line);
-      const size = parseFloat(cs.fontSize);
-      g.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-      g.letterSpacing = `${(parseFloat(cs.letterSpacing) || 0).toFixed(3)}px`;
-      const ascent = g.measureText("Hg").fontBoundingBoxAscent;
-      for (const node of line.childNodes) {
-        if (node.nodeType !== Node.TEXT_NODE) continue;
-        const text = node.textContent, start = text.search(/\S/);
-        if (start < 0) continue;
-        const range = document.createRange();
-        range.setStart(node, start);
-        range.setEnd(node, text.trimEnd().length);
-        const r = range.getBoundingClientRect();
-        g.fillText(text.trim(), (r.left - hb.left) * scale + MELT_PAD, (r.top - hb.top) * scale + MELT_PAD + ascent);
-      }
-    }
-    const sc = document.createElement("canvas");
-    sc.width = c.width; sc.height = c.height;
-    const sg = sc.getContext("2d");
-    sg.filter = `blur(${(16 * dpr).toFixed(1)}px)`;
-    sg.drawImage(c, 0, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, soft);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sc);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(u.size, canvas.width, canvas.height);
-    gl.uniform1f(u.dpr, dpr);
-  };
-  let ready = false;
-  document.fonts.ready.then(() => { raster(); ready = true; });
-  window.addEventListener("resize", () => { if (ready) raster(); });
-
-  const head = { x: 0, y: 0 }, tail = { x: 0, y: 0 };
-  let melt = 0, primed = false, box = headline.getBoundingClientRect();
-  const show = (on) => {
-    canvas.style.visibility = on ? "visible" : "hidden";
-    headline.classList.toggle("is-melting", on);
-  };
-
-  hoverEffect(headline, 40,
-    (dt, now) => {
-      if (!ready) return false;
-      // mouse in the headline's own coordinates, plus the canvas padding
-      const mx = (mouse.x - box.left) * scale + MELT_PAD, my = (mouse.y - box.top) * scale + MELT_PAD;
-      const over = mx > MELT_PAD - 20 && my > MELT_PAD - 20 && mx < canvas.width / dpr - MELT_PAD + 20 && my < canvas.height / dpr - MELT_PAD + 20;
-      if (!primed) { head.x = tail.x = mx; head.y = tail.y = my; primed = true; }
-      head.x += (mx - head.x) * (1 - Math.exp(-dt / 0.06));
-      head.y += (my - head.y) * (1 - Math.exp(-dt / 0.06));
-      tail.x += (head.x - tail.x) * (1 - Math.exp(-dt / 0.25));
-      tail.y += (head.y - tail.y) * (1 - Math.exp(-dt / 0.25));
-      // melt builds while the mouse is over the headline and holds while it rests there
-      melt += ((over ? 1 : 0) - melt) * (1 - Math.exp(-dt / (over ? 0.25 : 0.5)));
-      if (melt < 0.003 && !over) { melt = 0; return false; }
-      show(true);
-      gl.uniform2f(u.head, head.x * dpr, head.y * dpr);
-      gl.uniform2f(u.tail, tail.x * dpr, tail.y * dpr);
-      gl.uniform1f(u.melt, melt);
-      gl.uniform1f(u.time, now / 1000);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      return true;
-    },
-    () => { melt = 0; primed = false; show(false); },
-    () => { box = headline.getBoundingClientRect(); if (box.width) scale = headline.offsetWidth / box.width; });
-  show(false);
 }
 
 // ---------- Photo: cyan, magenta and yellow plates slide apart toward the mouse ----------
@@ -1499,89 +1234,103 @@ function springParticles() {
 
 if (!reducedMotion.matches) {
   springParticles();
-  const headline = document.querySelector(".headline");
-  if (headline) meltHeadline(headline);
   const portrait = document.querySelector(".portrait");
   if (portrait) splitPlates(portrait);
   const storyPortrait = document.querySelector(".story__portrait");
   if (storyPortrait) splitPlates(storyPortrait);
 }
 
-// ---------- Concept story: plays like a carousel, or scroll it faster ----------
-// The slide follows the scroll. Left alone on a slide for TALE_WAIT, the story scrolls the
-// page on to the next one itself, so the tape deck plays along. Any scrolling, key or dot
-// starts the wait again, and it stops on the last slide. It also waits while the pointer
-// or keyboard focus is on the dots, and never plays by itself with reduced motion.
-const TALE_WAIT = 5000, TALE_MOVE = 1100; // ms
-const tale = document.querySelector("[data-tale]");
-const talePin = tale.querySelector(".tale__pin");
-const taleSlides = [...tale.querySelectorAll("[data-tale-slide]")];
-const taleDotsBox = tale.querySelector(".tale__dots");
-const taleDots = [...tale.querySelectorAll("[data-tale-dot]")];
-tale.style.setProperty("--tale-wait", `${TALE_WAIT}ms`);
-let taleIndex = 0, taleTimer = 0, taleMove = 0;
+// ---------- Thank you: the reel rolls out of its box and can be spun ----------
+// Hovering rolls the reel a little way out, keeps it turning and tips the box. Drag or
+// flick the reel to spin it, or click it for a push; it eases back to its hover speed, or
+// once the pointer has left, to a stop, and rolls back. It never moves the page. With
+// reduced motion it only turns while it is dragged.
 
-const taleTop = () => tale.getBoundingClientRect().top + window.scrollY;
-// the last slide gets about half a step more, to rest on before the page moves on
-const taleStep = () => (tale.offsetHeight - talePin.offsetHeight) / (taleSlides.length - 1 + 0.53);
+const PACK_SPRING = 110, PACK_DAMPING = 14; // rolling out and back, with a slight overshoot
+const PACK_ROLL = -11; // degrees the reel turns as it rolls out (the distance is in CSS)
+const PACK_HOVER = -150; // degrees a second while hovered: anticlockwise, the way it rolls out
+const PACK_START = 2; // per second; how quickly it gets to that speed
+const PACK_TILT = 3; // degrees the box tips
+const PACK_PUSH = 480, PACK_MAX = 1440; // degrees a second: a click, the fastest flick
+const PACK_FRICTION = 1.1; // per second; higher stops it sooner
+const PACK_OUT_SPEED = 60; // degrees a second; stays out while it spins faster than this
 
-function taleGo(i) {
-  cancelAnimationFrame(taleMove);
-  taleMove = 0;
-  const from = window.scrollY, to = taleTop() + i * taleStep(), start = performance.now();
-  if (reducedMotion.matches) { window.scrollTo(0, to); return; }
-  const step = (now) => {
-    const k = clamp01((now - start) / TALE_MOVE);
-    window.scrollTo(0, lerp(from, to, easeInOut(k)));
-    taleMove = k < 1 ? requestAnimationFrame(step) : 0;
-    if (!taleMove) taleWait();
+function playPack(pack) {
+  const box = pack.querySelector(".tale__box"), reel = pack.querySelector(".tale__reel");
+  let angle = 0, speed = 0, out = 0, outV = 0, hover = false, held = null, raf = 0, last = 0;
+
+  const render = () => {
+    pack.style.setProperty("--out", out.toFixed(4));
+    reel.style.rotate = `${(angle + out * PACK_ROLL).toFixed(2)}deg`;
+    box.style.rotate = `${(out * PACK_TILT).toFixed(2)}deg`;
   };
-  taleMove = requestAnimationFrame(step);
+  const tick = (now) => {
+    const dt = last ? Math.min(0.033, (now - last) / 1000) : 1 / 60;
+    last = now;
+    if (!held) {
+      const cruise = hover ? PACK_HOVER : 0;
+      // quick to start, slow to lose a faster spin
+      const rate = hover && Math.abs(speed) <= Math.abs(cruise) ? PACK_START : PACK_FRICTION;
+      speed = cruise + (speed - cruise) * Math.exp(-rate * dt);
+      if (!hover && Math.abs(speed) < 3) speed = 0;
+      angle = (angle + speed * dt) % 360;
+    }
+    const want = hover || held || Math.abs(speed) > PACK_OUT_SPEED ? 1 : 0;
+    outV += (PACK_SPRING * (want - out) - PACK_DAMPING * outV) * dt;
+    out += outV * dt;
+    const moving = hover || speed !== 0 || Math.abs(want - out) > 0.001 || Math.abs(outV) > 0.01;
+    if (!moving) { out = want; outV = 0; }
+    render();
+    raf = moving ? requestAnimationFrame(tick) : 0;
+  };
+  const wake = () => {
+    if (raf || reducedMotion.matches) return;
+    last = 0;
+    raf = requestAnimationFrame(tick);
+  };
+  // the pointer's angle round the reel's centre, in degrees
+  const angleAt = (e) => {
+    const r = reel.getBoundingClientRect();
+    return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * (180 / Math.PI);
+  };
+
+  pack.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") { hover = true; wake(); } });
+  pack.addEventListener("pointerleave", () => { hover = false; wake(); });
+
+  reel.addEventListener("pointerdown", (e) => {
+    if (held || e.button !== 0) return;
+    e.preventDefault();
+    const now = performance.now();
+    held = { id: e.pointerId, a: angleAt(e), x: e.clientX, y: e.clientY, start: now, t: now, dragged: false, was: speed };
+    speed = 0;
+    reel.setPointerCapture(e.pointerId);
+    reel.classList.add("is-held");
+    wake();
+  });
+  reel.addEventListener("pointermove", (e) => {
+    if (held?.id !== e.pointerId) return;
+    const a = angleAt(e), now = performance.now();
+    if (!held.dragged && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 5) return;
+    let da = held.dragged ? a - held.a : 0; // the first few pixels may still be a click
+    if (da > 180) da -= 360;
+    if (da < -180) da += 360;
+    speed += (da / Math.max(0.008, (now - held.t) / 1000) - speed) * 0.5;
+    Object.assign(held, { a, t: now, dragged: true });
+    angle = (angle + da) % 360;
+    render();
+  });
+  const letGo = (e) => {
+    if (held?.id !== e.pointerId) return;
+    const now = performance.now(), { dragged, start, t, was } = held;
+    held = null;
+    reel.classList.remove("is-held");
+    if (e.type !== "pointerup" || reducedMotion.matches) speed = 0;
+    else if (!dragged) speed = now - start < 400 ? was + (was > 0 ? PACK_PUSH : -PACK_PUSH) : 0;
+    else if (now - t > 80) speed = 0; // a slow stop, not a flick
+    speed = Math.min(PACK_MAX, Math.max(-PACK_MAX, speed));
+    wake();
+  };
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) reel.addEventListener(type, letGo);
 }
 
-// start the wait for the next slide again (or stop, if it shouldn't play now)
-function taleWait() {
-  clearTimeout(taleTimer);
-  tale.classList.remove("is-playing");
-  const r = tale.getBoundingClientRect();
-  const pinned = r.top <= 1 && r.bottom >= window.innerHeight - 1;
-  const held = taleDotsBox.matches(":hover") || taleDotsBox.querySelector(":focus-visible");
-  if (taleMove || !pinned || held || document.hidden || reducedMotion.matches || taleIndex >= taleSlides.length - 1) return;
-  void tale.offsetWidth; // restarts the dot's fill
-  tale.classList.add("is-playing");
-  taleTimer = setTimeout(() => taleGo(taleIndex + 1), TALE_WAIT);
-}
-
-function updateTale() {
-  const i = Math.round(Math.min(taleSlides.length - 1, Math.max(0, (window.scrollY - taleTop()) / taleStep())));
-  if (i !== taleIndex) {
-    taleIndex = i;
-    tale.dataset.slide = i;
-    taleSlides.forEach((s, n) => s.classList.toggle("is-on", n === i));
-    taleDots.forEach((d, n) => (n === i ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")));
-  }
-  taleWait();
-}
-
-let taleQueued = false;
-window.addEventListener("scroll", () => {
-  if (taleQueued) return;
-  taleQueued = true;
-  requestAnimationFrame(() => { taleQueued = false; updateTale(); });
-}, { passive: true });
-window.addEventListener("resize", updateTale);
-// taking over: stop moving the page at once
-for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
-  window.addEventListener(type, () => {
-    cancelAnimationFrame(taleMove);
-    taleMove = 0;
-    taleWait();
-  }, { passive: true });
-}
-for (const type of ["pointerenter", "pointerleave", "focusin", "focusout"]) {
-  taleDotsBox.addEventListener(type, () => requestAnimationFrame(taleWait));
-}
-document.addEventListener("visibilitychange", taleWait);
-reducedMotion.addEventListener?.("change", taleWait);
-taleDots.forEach((d, i) => d.addEventListener("click", () => taleGo(i)));
-updateTale();
+playPack(document.querySelector("[data-pack-play]"));
