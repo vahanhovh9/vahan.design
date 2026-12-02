@@ -212,10 +212,13 @@ body {
   inset: calc(40px * var(--r));
   border-radius: calc(4px * var(--r));
   box-shadow:
-    calc(15.5px * var(--r) + var(--air, 0) * 14px) calc(16.5px * var(--r) + var(--air, 0) * 18px)
-      calc(8px * var(--r) + var(--air, 0) * 20px) calc(41.5px * var(--r)) rgba(0, 0, 0, calc(1 - var(--air, 0) * 0.5)),
-    calc(32.5px * var(--r) + var(--air, 0) * 26px) calc(35px * var(--r) + var(--air, 0) * 30px)
-      calc(18px * var(--r) + var(--air, 0) * 24px) calc(28.5px * var(--r)) rgba(0, 0, 0, calc(0.7 - var(--air, 0) * 0.3));
+    calc(15.5px * var(--r)) calc(16.5px * var(--r)) calc(8px * var(--r)) calc(41.5px * var(--r)) #000,
+    calc(32.5px * var(--r)) calc(35px * var(--r)) calc(18px * var(--r)) calc(28.5px * var(--r)) rgba(0, 0, 0, 0.7);
+  /* in the air it falls further away and fades: moved and faded on its own layer, so the
+     box isn't drawn again every frame of a throw */
+  transform: translate(calc(var(--air, 0) * 20px), calc(var(--air, 0) * 24px));
+  opacity: calc(1 - var(--air, 0) * 0.4);
+  will-change: transform, opacity;
 }
 
 .box__lid {
@@ -391,6 +394,7 @@ body {
   bottom: var(--frame-bottom);
   z-index: 3;
   transform-origin: 50% 50%;
+  will-change: transform; /* it shrinks under the 15 years box: scaled, not redrawn */
 }
 
 /* the shadow of the 15 years box falling on the hero as it lands on top (main.js) */
@@ -745,6 +749,141 @@ body {
 .story__content {
   --col: calc((var(--w, 1311px) - 2 * var(--m, 56px) - 11 * var(--g, 36px)) / 12);
   --step: calc(var(--col) + var(--g, 36px)); /* a column and its gutter */
+}
+
+/* ---------- Loading ----------
+   The black desk, before anything is on it: "Welcome to vahan.design" in the titles' type,
+   with a card's top rule as the track and the cases' label and date pill as the counter.
+   Its green fills like the tape's leader. Then the screen slides up off the desk and the
+   reels come in (main.js). */
+html.is-loading {
+  overflow: hidden;
+}
+
+.intro {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--color-canvas);
+  color: #fff;
+  transition: translate 0.9s cubic-bezier(0.76, 0, 0.24, 1);
+  /* if the script never runs, it still goes */
+  animation: intro-failsafe 0.4s 10s forwards;
+}
+
+@keyframes intro-failsafe {
+  to { opacity: 0; visibility: hidden; }
+}
+
+html.is-leaving .intro {
+  translate: 0 -100%;
+}
+
+.intro__inner {
+  width: min(680px, 100%);
+  animation: intro-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.35s ease;
+}
+
+html.is-leaving .intro__inner {
+  opacity: 0;
+}
+
+@keyframes intro-in {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+.intro__hello {
+  margin: 0 0 6px;
+  color: var(--rule-on-dark-strong);
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 500;
+}
+
+.intro__name {
+  margin: 0;
+  font-size: clamp(46px, 10vw, 120px);
+  font-weight: var(--title-weight);
+  letter-spacing: -0.045em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.intro__dot {
+  color: var(--color-bg);
+}
+
+.intro__track {
+  height: 4px;
+  margin-top: clamp(24px, 3.5vw, 40px);
+  overflow: hidden;
+  background: #262626;
+}
+
+.intro__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-bg);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+}
+
+.intro__meta {
+  margin: 14px 0 0;
+}
+
+.intro__count {
+  min-width: 3.2em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the reels wait off screen until the welcome has gone */
+.deck {
+  transition: translate 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+}
+
+html.is-loading .deck {
+  opacity: 0;
+  translate: -120px 0;
+}
+
+@media (max-width: 700px) {
+  html.is-loading .deck {
+    translate: 0 -60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro,
+  .intro__inner,
+  .deck {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------- Layers ----------
+   What moves every frame is kept on its own layer, so the boxes under it (with their masks,
+   grain and wear) aren't drawn again: the rings, the record, the reel graph, the deck and,
+   on wide screens, the boxes while they are thrown. */
+.roll,
+.story__grooves,
+.reel-graph,
+.deck {
+  will-change: transform;
+}
+
+@media (min-width: 701px) {
+  .about__sheet,
+  .work,
+  .story__sheet,
+  .articles {
+    will-change: transform;
+  }
 }
 
 /* ---------- Content ---------- */
@@ -2432,6 +2571,19 @@ body {
   .case.is-open .case__media {
     max-height: 80vw;
     margin-bottom: 16px;
+  }
+}
+
+/* Phones: the cases are all open from the start, so nothing in them animates */
+@media (max-width: 700px) {
+  .case,
+  .case__media,
+  .case__body,
+  .case .case__meta,
+  .case .case__title,
+  .case .case__desc,
+  .case__more {
+    transition: none !important;
   }
 }
 
