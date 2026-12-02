@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-loading">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,6 +8,17 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <!-- Loading: a welcome while the first screen loads. When it is ready the screen slides
+         away and the reels come in (main.js, "Loading") -->
+    <div class="intro" data-intro role="status" aria-live="polite">
+      <div class="intro__inner">
+        <p class="intro__hello">Welcome to</p>
+        <p class="intro__name"><span>vahan</span><span class="intro__dot">.design</span></p>
+        <div class="intro__track" aria-hidden="true"><i class="intro__fill" data-intro-fill></i></div>
+        <p class="case__meta intro__meta"><span class="case__label">Loading</span><span class="case__date intro__count" data-intro-count>0%</span></p>
+      </div>
+    </div>
+
     <!-- The flat black canvas's own damage (tape-box/library.mjs) -->
     <div class="desk wear--canvas" aria-hidden="true"></div>
 
@@ -54,9 +65,9 @@
           <div class="grid grid--media">
             <div class="portrait">
               <!-- Printed as three ink plates; they slide apart on hover (main.js) -->
-              <img class="portrait__photo portrait__plate" data-plate="y" src="/assets/portrait.png" alt="Portrait of Vahan" />
-              <img class="portrait__photo portrait__plate" data-plate="m" src="/assets/portrait.png" alt="" />
-              <img class="portrait__photo portrait__plate" data-plate="c" src="/assets/portrait.png" alt="" />
+              <img class="portrait__photo portrait__plate" data-plate="y" src="/assets/portrait.webp" alt="Portrait of Vahan" />
+              <img class="portrait__photo portrait__plate" data-plate="m" src="/assets/portrait.webp" alt="" />
+              <img class="portrait__photo portrait__plate" data-plate="c" src="/assets/portrait.webp" alt="" />
               <!-- Wear lifted from a photo of a scuffed tape box (rubs, ripped-tape marks, chipped edges) -->
               <img class="portrait__wear" src="/assets/photo-wear.png" alt="" />
               <img class="ink ink--hero-smile-big" src="/assets/ink/hero-smile-big.webp" width="153" height="148" alt="" decoding="async" />
@@ -270,7 +281,7 @@
       <h2 class="card-title" id="work-title"><span class="ink-at" data-ink="work|0|Work">Work<img class="ink ink--work-superb" src="/assets/ink/work-superb.webp" width="331" height="148" alt="" loading="lazy" decoding="async" /></span></h2>
       <ol class="work__list">
         <li class="case" data-case>
-          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.webp" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
           <div class="case__body">
             <div class="case__intro">
               <p class="case__meta"><span class="case__label">Side project</span><span class="case__date">11/26</span></p>
@@ -287,7 +298,7 @@
           </div>
         </li>
         <li class="case" data-case>
-          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.webp" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
           <div class="case__body">
             <div class="case__intro">
               <p class="case__meta"><span class="case__label">Modelence</span><span class="case__date">08-10/26</span></p>
@@ -304,7 +315,7 @@
           </div>
         </li>
         <li class="case" data-case>
-          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.webp" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
           <div class="case__body">
             <div class="case__intro">
               <p class="case__meta"><span class="case__label">Perkbox</span><span class="case__date">08-10/26</span></p>
@@ -321,7 +332,7 @@
           </div>
         </li>
         <li class="case" data-case>
-          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
+          <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.webp" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
           <div class="case__body">
             <div class="case__intro">
               <p class="case__meta"><span class="case__label">Next project</span><span class="case__date">—</span></p>
@@ -367,9 +378,9 @@
         </div>
         <div class="story__portrait">
           <!-- Printed as three ink plates; they slide apart on hover, as in the hero (main.js) -->
-          <img class="story__photo portrait__plate" data-plate="y" src="/assets/about-photo.png" width="1010" height="1248" alt="Vahan in sunglasses, laughing, holding a toddler in a cap" loading="lazy" decoding="async" />
-          <img class="story__photo portrait__plate" data-plate="m" src="/assets/about-photo.png" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
-          <img class="story__photo portrait__plate" data-plate="c" src="/assets/about-photo.png" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
+          <img class="story__photo portrait__plate" data-plate="y" src="/assets/about-photo.webp" width="1010" height="1248" alt="Vahan in sunglasses, laughing, holding a toddler in a cap" loading="lazy" decoding="async" />
+          <img class="story__photo portrait__plate" data-plate="m" src="/assets/about-photo.webp" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
+          <img class="story__photo portrait__plate" data-plate="c" src="/assets/about-photo.webp" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
           <img class="story__wear" src="/assets/photo-wear.png" alt="" loading="lazy" />
           <img class="ink ink--story-faces" src="/assets/ink/story-faces.webp" width="308" height="266" alt="" loading="lazy" decoding="async" />
         </div>

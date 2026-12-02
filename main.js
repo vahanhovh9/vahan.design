@@ -65,17 +65,134 @@ const reels = ["top", "bottom"].map((name, i) => {
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+// ---------- Loading ----------
+// The welcome stays until the first screen is ready: the font, the hero's images and the
+// page's load. Its count follows what has loaded, but never runs ahead of time, so it is
+// on screen long enough to read (shorter on a second visit in the same session). Then it
+// slides up and the reels come in and spin up. With reduced motion it just goes.
+const intro = document.querySelector("[data-intro]");
+if (intro) {
+  const fill = intro.querySelector("[data-intro-fill]"), count = intro.querySelector("[data-intro-count]");
+  let seen = false;
+  try { seen = sessionStorage.getItem("vd-welcome") === "1"; sessionStorage.setItem("vd-welcome", "1"); } catch {}
+  const MIN = reducedMotion.matches ? 0 : seen ? 600 : 1800, MAX = 8000; // ms
+  const start = performance.now();
+  const waits = [document.fonts?.ready ?? Promise.resolve(),
+    new Promise((res) => (document.readyState === "complete" ? res() : window.addEventListener("load", res, { once: true })))];
+  for (const img of document.querySelectorAll(".stage img")) {
+    if (img.loading === "lazy" || img.complete) continue;
+    waits.push(new Promise((res) => { img.addEventListener("load", res, { once: true }); img.addEventListener("error", res, { once: true }); }));
+  }
+  let done = 0, shown = 0, finished = false;
+  for (const w of waits) w.then(() => { done++; });
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    fill.style.setProperty("--p", "1");
+    count.textContent = "100%";
+    const go = () => {
+      document.documentElement.classList.remove("is-loading");
+      intro.setAttribute("aria-hidden", "true");
+      intro.remove();
+      spinUpReels();
+    };
+    if (reducedMotion.matches) return go();
+    setTimeout(() => {
+      document.documentElement.classList.add("is-leaving");
+      intro.addEventListener("transitionend", (e) => { if (e.target === intro) { document.documentElement.classList.remove("is-leaving"); go(); } });
+      setTimeout(() => { if (intro.isConnected) go(); }, 1400); // in case the transition never ends
+    }, 220);
+  };
+  const step = (now) => {
+    if (finished) return;
+    const t = now - start;
+    const loadedPart = done / waits.length, timePart = MIN ? Math.min(1, t / MIN) : 1;
+    const want = Math.min(loadedPart, 1 - (1 - timePart) ** 2);
+    shown += (want - shown) * 0.12;
+    fill.style.setProperty("--p", shown.toFixed(4));
+    count.textContent = `${Math.round(shown * 100)}%`;
+    if ((done === waits.length && t >= MIN && shown > 0.985) || t > MAX) finish();
+    else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+} else {
+  document.documentElement.classList.remove("is-loading");
+}
+
+// the reels come in turning, as if the deck has just started
+function spinUpReels() {
+  if (reducedMotion.matches) return;
+  const from = performance.now(), turns = [540, -360], SECS = 1.4, start = reels.map((r) => r.angle);
+  const step = (now) => {
+    const k = Math.min(1, (now - from) / 1000 / SECS), e = 1 - (1 - k) ** 3;
+    reels.forEach((r, i) => { r.angle = start[i] + turns[i] * e; });
+    updateRotation();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// The scroll position, read once when the page scrolls. Reading window.scrollY after
+// a style has changed makes the browser lay the page out first, so the frame code uses this.
+let scrollTop = window.scrollY;
+window.addEventListener("scroll", () => { scrollTop = window.scrollY; }, { passive: true });
+
+// ---------- Layout cache ----------
+// Sizes and positions only change when something resizes, but reading them in the middle
+// of the scroll updates makes the browser lay the page out again, several times a frame.
+// So they are measured here, after the browser has laid the page out anyway (on resize,
+// and from a ResizeObserver), and the scroll code reads these numbers instead.
+const geo = { docH: 0, vh: window.innerHeight, frameTop: 0, sections: new Map(), cases: [], ready: false };
+const layoutSections = [".about", ".work", ".story", ".articles"].map((s) => document.querySelector(s));
+const layoutCases = [...document.querySelectorAll("[data-case]")];
+const layoutListeners = [];
+function measureLayout() {
+  geo.vh = window.innerHeight;
+  geo.docH = document.documentElement.scrollHeight;
+  const root = getComputedStyle(document.documentElement);
+  geo.frameTop = parseFloat(root.getPropertyValue("--frame-top-scrolled")) || 0;
+  let y = 0;
+  for (const el of layoutSections) {
+    const st = getComputedStyle(el), mt = parseFloat(st.marginTop), h = el.offsetHeight;
+    y += mt;
+    geo.sections.set(el, { top: y, mt, h, fluid: el.classList.contains("is-fluid") });
+    y += h + parseFloat(st.marginBottom);
+  }
+  geo.cases = layoutCases.map((c) => ({ top: c.offsetTop, h: c.offsetHeight }));
+  geo.ready = true;
+  for (const fn of layoutListeners) fn();
+}
+let layoutQueued = false;
+function queueLayout() {
+  if (layoutQueued) return;
+  layoutQueued = true;
+  requestAnimationFrame(() => { layoutQueued = false; measureLayout(); });
+}
+// (a ResizeObserver runs right after the browser lays out, so measuring there costs nothing)
+const layoutWatch = new ResizeObserver(() => measureLayout());
+for (const el of [document.body, ...layoutSections, ...layoutCases]) layoutWatch.observe(el);
+window.addEventListener("resize", queueLayout);
+// where a section starts on the page (sticky or tossed sections can't be measured where
+// they are, so this is from the flow: the heights and margins of the ones before it)
+function flowTop(section) {
+  if (!geo.ready) measureLayout();
+  return geo.sections.get(section).top;
+}
+
 function scrollProgress() {
-  const max = document.documentElement.scrollHeight - window.innerHeight;
-  return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  if (!geo.ready) measureLayout();
+  const max = geo.docH - geo.vh;
+  return max > 0 ? Math.min(1, Math.max(0, scrollTop / max)) : 0;
 }
 
 // Phones: the deck lies across the top of the screen at half size (the SVG is turned 90°
 // and scaled in CSS), so its length runs along the screen's width instead of its height.
 const deckMobile = window.matchMedia("(max-width: 700px)");
 const DECK_MOBILE_SCALE = 0.5;
+let deckWidth = window.innerWidth; // read on resize only (reading it every frame lays the page out)
+window.addEventListener("resize", () => { deckWidth = window.innerWidth; });
 function deckLength() {
-  return deckMobile.matches ? window.innerWidth / DECK_MOBILE_SCALE : window.innerHeight;
+  return deckMobile.matches ? deckWidth / DECK_MOBILE_SCALE : geo.vh;
 }
 
 function layout() {
@@ -171,13 +288,13 @@ let loose = 0; // 0 reels driven by the tape … 1 spinning free
 const free = [0, 0]; // free spin of each reel, degrees a second
 
 function updateTapeEnd(dt) {
-  const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-  const atEnd = left <= 2 && window.scrollY > 0;
-  const want = 1 - clamp01((left / window.innerHeight - LEADER_TO) / (LEADER_FROM - LEADER_TO));
+  const left = geo.docH - geo.vh - scrollTop;
+  const atEnd = left <= 2 && scrollTop > 0;
+  const want = 1 - clamp01((left / geo.vh - LEADER_TO) / (LEADER_FROM - LEADER_TO));
   const most = reducedMotion.matches ? 1 : dt / LEADER_SECONDS;
   // the end is all leader, so it stays green until it is threaded again
   leader = runout > 0 ? 1 : leader + Math.min(most, Math.max(-most, want - leader));
-  const wantStart = Math.max(0, LEADER_START - Math.max(0, window.scrollY) / window.innerHeight / (LEADER_FROM - LEADER_TO));
+  const wantStart = Math.max(0, LEADER_START - Math.max(0, scrollTop) / geo.vh / (LEADER_FROM - LEADER_TO));
   startLeader += Math.min(most, Math.max(-most, wantStart - startLeader));
   leaderPulling = atEnd && leader < 1;
   if (!tapeOut && atEnd && leader >= 1) {
@@ -260,8 +377,8 @@ function tick(now) {
   const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
   lastTime = now;
 
-  const dy = window.scrollY - lastScrollY;
-  lastScrollY = window.scrollY;
+  const dy = scrollTop - lastScrollY;
+  lastScrollY = scrollTop;
   const scrolled = (dy * TAPE_PER_SCROLL_PX) / dt;
   const targetSpeed = leaderPulling ? Math.max(scrolled, LEADER_PULL) : scrolled;
 
@@ -335,7 +452,8 @@ function deckPoint(e) {
 function scrollByTape(px) {
   const before = window.scrollY;
   window.scrollTo(0, before + px);
-  return window.scrollY - before; // what actually moved (stops at the page ends)
+  scrollTop = window.scrollY;
+  return scrollTop - before; // what actually moved (stops at the page ends)
 }
 
 // turn both reels by a length of tape (reel units), each at its own pack radius
@@ -461,8 +579,11 @@ for (let band = 0; band < 7; band++) {
 
 // Pointer, in px relative to the ring centre (tracked page-wide)
 const pointer = { x: 1e6, y: 1e6, vx: 0, vy: 0, t: 0, active: false };
+let rollRect = null; // the ring's box on screen, measured with the layout
+layoutListeners.push(() => { rollRect = roll.getBoundingClientRect(); });
 window.addEventListener("pointermove", (e) => {
-  const rect = roll.getBoundingClientRect();
+  if (!rollOn) return;
+  const rect = rollRect || (rollRect = roll.getBoundingClientRect());
   if (!rect.width) return;
   // map back into the ring's own units (the stage may be stretched or shrunk)
   const x = ((e.clientX - rect.left) * 2 * RC) / rect.width - RC;
@@ -491,12 +612,19 @@ function shuffle() {
   }
 }
 
+// runs only while the rings are on screen (and the tab is visible)
+let rollOn = false, rollRaf = 0;
+new IntersectionObserver(([e]) => {
+  rollOn = e.isIntersecting;
+  if (rollOn && !rollRaf && !reducedMotion.matches) { rollLast = 0; rollRaf = requestAnimationFrame(rollTick); }
+}).observe(roll);
+
 function rollTick(now) {
+  rollRaf = 0;
+  if (!rollOn || reducedMotion.matches) return;
   const dt = rollLast ? Math.min(0.033, (now - rollLast) / 1000) : 1 / 60;
   rollLast = now;
-  const rect = roll.getBoundingClientRect();
-  const onScreen = rect.bottom > 0 && rect.top < window.innerHeight;
-  if (onScreen && !reducedMotion.matches) {
+  {
     nextShuffle -= dt;
     if (nextShuffle <= 0) {
       shuffle();
@@ -545,10 +673,8 @@ function rollTick(now) {
       q.g.setAttribute("transform", `rotate(${((q.angle + q.offset) % 360).toFixed(2)} ${RC} ${RC})`);
     }
   }
-  requestAnimationFrame(rollTick);
+  rollRaf = requestAnimationFrame(rollTick);
 }
-
-requestAnimationFrame(rollTick);
 
 // ---------- Stage: the green hero becomes the black About sheet ----------
 // Hero progress 0 → 1 over the first screen of scroll. Every sheet is a tape box lying
@@ -580,17 +706,35 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const HEADER_FROM = 0.12; // hero progress at which the header pill blooms open
 
 function heroProgress() {
-  return clamp01(window.scrollY / window.innerHeight);
+  return clamp01(scrollTop / geo.vh);
 }
 
 // One box tossed onto the one before it, at toss progress t (0 entering the bottom of
 // the screen, 1 landed). The scroll already carries it up the screen by `dist`; this
 // adds the throw: it runs ahead early and slows to a stop, starts tilted and lifted with
 // a long loose shadow, and straightens and settles as it touches down.
+// The throw's shadow (--air) and the shade a landing box casts (--cover) are set only on
+// the parts that use them: custom properties are inherited, so setting one on a whole card
+// would restyle everything in it, every frame.
+const partsOf = new WeakMap();
+function setPart(el, name, value) {
+  let parts = partsOf.get(el);
+  if (!parts) {
+    parts = { "--air": [...el.querySelectorAll(".box__shadow")], "--cover": [...el.querySelectorAll(".sheet-shade, .box__board")] };
+    partsOf.set(el, parts);
+  }
+  for (const p of parts[name]) {
+    if (value == null) p.style.removeProperty(name); else p.style.setProperty(name, value);
+  }
+}
+
+// Phones: no throwing. Each card just slides up over the one before it with the scroll.
+const calm = () => deckMobile.matches;
+
 function tossBox(el, t, dist, origin) {
-  if (reducedMotion.matches || t <= 0 || t >= 1) {
+  if (reducedMotion.matches || calm() || t <= 0 || t >= 1) {
     el.style.transform = "";
-    el.style.removeProperty("--air");
+    setPart(el, "--air", null);
     return;
   }
   const slide = easeOutCubic(t);
@@ -599,7 +743,7 @@ function tossBox(el, t, dist, origin) {
   el.style.transformOrigin = origin;
   el.style.transform =
     `translateY(${(-(slide - t) * dist).toFixed(1)}px) rotate(${tilt.toFixed(3)}deg) scale(${(1 + THROW_LIFT * air).toFixed(4)})`;
-  el.style.setProperty("--air", air.toFixed(3)); // its shadow (styles.css)
+  setPart(el, "--air", air.toFixed(3)); // its shadow (styles.css)
 }
 
 function updateStage() {
@@ -615,24 +759,33 @@ function updateStage() {
     stage.style.transform = "";
     stage.style.opacity = (1 - range(p, 0.2, 0.9)).toFixed(3);
     aboutSheet.style.transform = "";
-    aboutSheet.style.removeProperty("--air");
+    setPart(aboutSheet, "--air", null);
     aboutSheet.style.opacity = range(p, 0.3, 0.9).toFixed(3);
+  } else if (calm()) {
+    // phones: the 15 years card rises over the hero at the speed of the scroll
+    stage.style.transform = "";
+    stage.style.opacity = (1 - range(p, 0.9, 1)).toFixed(3);
+    setPart(stage, "--cover", null);
+    aboutSheet.style.opacity = "";
+    setPart(aboutSheet, "--air", null);
+    aboutSheet.style.transform = t <= 0 ? `translateY(${geo.vh}px)`
+      : t < 1 ? `translateY(${((1 - t) * geo.vh * 0.92).toFixed(1)}px)` : "";
   } else {
     // the hero sinks and darkens under the incoming box, and goes once it is covered
     stage.style.transformOrigin = "50% 50%";
     stage.style.transform = p > 0 ? `scale(${lerp(1, HERO_SINK, slide).toFixed(4)})` : "";
     stage.style.opacity = (1 - range(p, 0.9, 1)).toFixed(3);
-    stage.style.setProperty("--cover", (HERO_SHADE * slide).toFixed(3));
+    setPart(stage, "--cover", (HERO_SHADE * slide).toFixed(3));
     aboutSheet.style.opacity = "";
     if (t > 0 && t < 1) {
-      const H = window.innerHeight;
+      const H = geo.vh;
       aboutSheet.style.transformOrigin = "40% 100%";
       aboutSheet.style.transform =
         `translateY(${((1 - slide) * H * 0.92).toFixed(1)}px) rotate(${tilt.toFixed(3)}deg) scale(${(1 + THROW_LIFT * air).toFixed(4)})`;
-      aboutSheet.style.setProperty("--air", air.toFixed(3));
+      setPart(aboutSheet, "--air", air.toFixed(3));
     } else {
-      aboutSheet.style.transform = t <= 0 ? `translateY(${window.innerHeight}px)` : "";
-      aboutSheet.style.removeProperty("--air");
+      aboutSheet.style.transform = t <= 0 ? `translateY(${geo.vh}px)` : "";
+      setPart(aboutSheet, "--air", null);
     }
   }
   stage.style.visibility = p >= 1 ? "hidden" : "";
@@ -714,9 +867,9 @@ function renderGraph() {
     r.spin.setAttribute("transform", `rotate(${r.angle.toFixed(2)} ${r.cx} 150)`);
   }
 }
+let graphK = 1; // screen px per graph unit, set by the layout (fitAbout)
 function graphScale() {
-  const b = graphSvg.getBoundingClientRect();
-  return Math.max(b.width, b.height) / 675 || 1;
+  return graphK;
 }
 const graphLinks = [...graph.querySelectorAll("[data-link]")].map((c) => ({ c, x: +c.getAttribute("cx") }));
 const graphAxles = [...graph.querySelectorAll("[data-axle-line]")];
@@ -742,6 +895,7 @@ function layOutAbout() {
     graph.style.transform = "";
     const k = Math.min(sw / ABOUT_DESIGN_W, sh / ABOUT_DESIGN_H);
     set("--about-scale", k.toFixed(4));
+    graphK = k;
     setCardGrid(set, sw, k, ABOUT_DESIGN_W);
     return;
   }
@@ -777,12 +931,14 @@ function layOutAbout() {
     set("--graph-left", `${left + colW - uw}px`);
     set("--graph-top", `${top + (colH - uh) / 2}px`);
     graph.style.transform = `translateX(${uw.toFixed(1)}px) rotate(90deg) scale(${k.toFixed(4)})`;
+    graphK = k;
   } else {
     graphUpright = false;
     fit(colW, colH - fh - ABOUT_PAD);
     set("--graph-left", `${left}px`);
     set("--graph-top", `${top + aboutBlock.offsetHeight + ABOUT_PAD}px`);
     graph.style.transform = `scale(${(fw / 675).toFixed(4)})`;
+    graphK = fw / 675;
   }
 }
 
@@ -803,7 +959,7 @@ function fitAbout() {
 
 function updateAbout() {
   const s = reducedMotion.matches ? 1
-    : range(window.scrollY / window.innerHeight, ABOUT_FROM, ABOUT_TO);
+    : range(scrollTop / geo.vh, ABOUT_FROM, ABOUT_TO);
 
   const spread = lerp(GRAPH_START, 1, s + s * s - s * s * s); // moves at once, settles gently
   const at = (x) => GRAPH_ANCHOR - (GRAPH_ANCHOR - x) * spread;
@@ -848,18 +1004,6 @@ const storySection = document.querySelector(".story");
 const storyLink = document.querySelector(".chrome .nav__link[href=\"#about\"]");
 const articlesSection = document.querySelector(".articles");
 const articlesLink = document.querySelector(".chrome .nav__link[href=\"#articles\"]");
-// Where a section starts on the page. Sections that are sticky or being tossed can't be
-// measured where they are, so this adds up the heights and margins of the ones before it.
-function flowTop(section) {
-  let y = 0;
-  for (const el of [aboutSection, workSection, storySection, articlesSection]) {
-    const style = getComputedStyle(el);
-    y += parseFloat(style.marginTop);
-    if (el === section) return y;
-    y += el.offsetHeight + parseFloat(style.marginBottom);
-  }
-  return y;
-}
 function markLink(link, on) {
   if (!link) return;
   link.classList.toggle("is-active", on);
@@ -867,12 +1011,19 @@ function markLink(link, on) {
 }
 // Work is tossed onto the pinned 15 years box, then scrolls right off. About is tossed in
 // after it, onto the bare desk: the gap between them (.story) keeps it clear of Work
-const frameTopScrolled = () =>
-  parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--frame-top-scrolled")) || 0;
+const frameTopScrolled = () => {
+  if (!geo.ready) measureLayout();
+  return geo.frameTop;
+};
+// My story's top on screen: in the flow, or held by sticky on narrow screens
+function storyTopOnScreen() {
+  const s = geo.sections.get(storySection), top = s.top - scrollTop;
+  return s.fluid ? Math.max(Math.min(0, geo.vh - s.h), top) : top;
+}
 // On narrow screens My story is taller than the screen: it scrolls to its end, then holds
 // there (sticky) while Articles is tossed onto it
 function stickStory() {
-  storySection?.style.setProperty("--story-stick", `${Math.min(0, window.innerHeight - storySection.offsetHeight)}px`);
+  storySection?.style.setProperty("--story-stick", `${Math.min(0, geo.vh - storySection.offsetHeight)}px`);
 }
 new ResizeObserver(stickStory).observe(storySection);
 window.addEventListener("resize", stickStory);
@@ -880,25 +1031,24 @@ stickStory();
 
 let storyFrom = null; // About's top (px) when its throw began
 function updateTosses() {
-  const H = window.innerHeight, ft = frameTopScrolled();
+  const H = geo.vh, ft = frameTopScrolled();
   // Work: lands when its top reaches the sheets' frame
-  let workTop = -window.scrollY; // layout position (the toss transform is left out)
-  for (let e = workSection; e; e = e.offsetParent) workTop += e.offsetTop;
+  const workTop = flowTop(workSection) - scrollTop; // without the toss
   const tw = clamp01((H - workTop) / (H - ft));
   tossBox(workSection, tw, H - ft, `40% ${(H - ft).toFixed(0)}px`);
-  aboutSheet.style.setProperty("--cover", (HERO_SHADE * easeOutCubic(tw)).toFixed(3));
+  setPart(aboutSheet, "--cover", calm() ? "0" : (HERO_SHADE * easeOutCubic(tw)).toFixed(3));
   // About: its sheet lands when the section's top reaches the top of the screen. It is
   // thrown from wherever it is when it is allowed to show (normally the bottom of the
   // screen; higher up if you scrolled faster than the last case finished opening)
-  const storyTop = storySection.getBoundingClientRect().top;
+  const storyTop = storyTopOnScreen();
   if (!storySection.classList.contains("is-ready") || storyTop >= H) storyFrom = H;
   else if (storyFrom === null || storyFrom === H) storyFrom = Math.min(H, Math.max(1, storyTop));
   const ts = clamp01((storyFrom - storyTop) / storyFrom);
   tossBox(storySheet, ts, storyFrom, "40% 100%");
   // Articles: tossed onto My story, lands in the sheets' frame like Work
-  const ta = clamp01((H - (flowTop(articlesSection) - window.scrollY)) / (H - ft));
+  const ta = clamp01((H - (flowTop(articlesSection) - scrollTop)) / (H - ft));
   tossBox(articlesSection, ta, H - ft, `40% ${(H - ft).toFixed(0)}px`);
-  storySheet.style.setProperty("--cover", (HERO_SHADE * easeOutCubic(ta)).toFixed(3));
+  setPart(storySheet, "--cover", calm() ? "0" : (HERO_SHADE * easeOutCubic(ta)).toFixed(3));
   storySection.style.opacity = ta > 0.9 ? (1 - range(ta, 0.9, 1)).toFixed(3) : "";
   storySection.style.visibility = ta >= 1 ? "hidden" : "";
 }
@@ -918,23 +1068,26 @@ function storyReady() {
 }
 
 function updateWork() {
-  const H = window.innerHeight;
+  const H = geo.vh;
   // The last cases open a little early, one at a time, as Work's end comes near the screen,
   // so Work has stopped growing well before About can come up. An open case only closes
   // again once Work would still end below the screen without it. (Work's end is measured
   // from About, as Work itself is moved about while it is tossed.)
-  const workEnd = storySection
-    ? storySection.getBoundingClientRect().top - parseFloat(getComputedStyle(storySection).marginTop) : Infinity;
+  if (!geo.ready) measureLayout();
+  const workEnd = storyTopOnScreen() - geo.sections.get(storySection).mt;
+  const workTop = flowTop(workSection) - scrollTop;
   let openedAtEnd = false; // one case per pass at the end, so Work grows a step at a time
-  cases.forEach((c, i) => {
+  // phones: every case is open from the start, nothing opens as you scroll
+  if (calm()) for (const c of cases) if (!c.classList.contains("is-open")) { c.classList.add("is-open"); casesChangedAt = performance.now(); }
+  if (!calm()) cases.forEach((c, i) => {
     const open = c.classList.contains("is-open");
     let want;
     if (i === 0) {
-      const top = c.getBoundingClientRect().top;
+      const top = workTop + geo.cases[0].top;
       want = open ? top <= H * CASE_CLOSE_AT : top <= H * CASE_OPEN_AT;
     } else {
-      const prev = cases[i - 1], r = prev.getBoundingClientRect();
-      const nearEnd = open ? workEnd - c.offsetHeight * 0.7 <= H * 1.6 : !openedAtEnd && casesMoving === 0 && workEnd <= H * 1.1;
+      const prev = cases[i - 1], m = geo.cases[i - 1], r = { top: workTop + m.top, height: m.h };
+      const nearEnd = open ? workEnd - geo.cases[i].h * 0.7 <= H * 1.6 : !openedAtEnd && casesMoving === 0 && workEnd <= H * 1.1;
       want = prev.classList.contains("is-open") &&
         (nearEnd || (open ? r.top <= -r.height * PREV_BACK : r.top <= -r.height * PREV_OFF));
       if (want && !open && nearEnd) openedAtEnd = true;
@@ -947,7 +1100,7 @@ function updateWork() {
   // the menu marks the section in the middle of the screen
   // (covered sections can still be stuck there, so it is the last one to reach the middle)
   const reached = [[articlesSection, articlesLink], [storySection, storyLink], [workSection, workLink]]
-    .find(([section]) => flowTop(section) - window.scrollY <= H * 0.5)?.[1];
+    .find(([section]) => flowTop(section) - scrollTop <= H * 0.5)?.[1];
   for (const link of [workLink, storyLink, articlesLink]) markLink(link, link === reached);
 }
 
@@ -978,6 +1131,7 @@ function queueWork() {
 }
 window.addEventListener("scroll", queueWork, { passive: true });
 window.addEventListener("resize", queueWork);
+deckMobile.addEventListener?.("change", () => { queueWork(); queueStage(); });
 updateWork();
 
 // ---------- About: the record ----------
@@ -1029,11 +1183,13 @@ if (recSvg) {
 // a power that swings around 1 (below 1: grooves crowd towards the edge and the gradient
 // sharpens; above 1: they spread back and it softens)
 let recBreath = 0, recPush = 0, recLast = 0, recPower = 1;
+let recOn = false, recRaf = 0;
 function recTick(now) {
+  recRaf = 0;
+  if (!recOn || reducedMotion.matches) return;
   const dt = recLast ? Math.min(0.05, (now - recLast) / 1000) : 1 / 60;
   recLast = now;
-  const rect = recSvg.getBoundingClientRect();
-  if (rect.bottom > 0 && rect.top < window.innerHeight && !reducedMotion.matches) {
+  {
     recBreath += dt;
     // scrolling adds a swing that eases away
     recPush += (Math.min(1, Math.abs(tapeSpeed) * BREATH_SCROLL) - recPush) * (1 - Math.exp(-dt / 0.6));
@@ -1046,9 +1202,12 @@ function recTick(now) {
       }
     }
   }
-  requestAnimationFrame(recTick);
+  recRaf = requestAnimationFrame(recTick);
 }
-if (recSvg) requestAnimationFrame(recTick);
+if (recSvg) new IntersectionObserver(([e]) => {
+  recOn = e.isIntersecting;
+  if (recOn && !recRaf && !reducedMotion.matches) { recLast = 0; recRaf = requestAnimationFrame(recTick); }
+}).observe(recSvg);
 
 // ---------- About: layout ----------
 // The box is tossed in (updateTosses) with everything already printed on it, so it is
@@ -1124,7 +1283,12 @@ document.querySelectorAll("a[href^='#']").forEach((a) => {
     goTo(hash, !reducedMotion.matches);
   });
 });
-if (LANDINGS[location.hash]) window.addEventListener("load", () => goTo(location.hash, false));
+// Every visit starts on the hero, after the welcome: a section left in the address by the
+// menu (#articles…) and the scroll the browser would restore are both dropped
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+window.scrollTo(0, 0);
+window.addEventListener("load", () => window.scrollTo(0, 0), { once: true });
 
 window.addEventListener("resize", fitStory);
 fitStory();
@@ -1422,7 +1586,7 @@ function moveKeepsakes(section) {
       const mid = (k) => all.reduce((sum, r) => sum + r[k], 0) / all.length;
       const clamp = (n) => Math.max(-1, Math.min(1, n));
       nx = clamp((at.x - mid("x")) / (window.innerWidth / 2));
-      ny = clamp((at.y - mid("y")) / (window.innerHeight / 2));
+      ny = clamp((at.y - mid("y")) / (geo.vh / 2));
     }
     let moving = false;
     for (const item of items) {
