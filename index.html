@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Vahan — Product designer and builder</title>
     <link rel="preload" href="/assets/fonts/Satoshi-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
@@ -46,8 +46,8 @@
           <hr class="rule rule--top" />
 
           <h1 class="headline">
-            <span class="headline__line headline__line--1">Hello, I’m Vahan<img class="note note--circle" src="/assets/notes/circle.webp" width="457" height="104" alt="" /></span>
-            <span class="headline__line headline__line--2">AI, Product designer<br class="br-narrow" /> and builder</span>
+            <span class="headline__line headline__line--1"><span class="ink-at" data-ink="hero1|0|Hello">Hello<img class="ink ink--hero-hey" src="/assets/ink/hero-hey.webp" width="431" height="230" alt="" decoding="async" /></span>, I’m Vahan</span>
+            <span class="headline__line headline__line--2">AI, Product designer<br class="br-narrow" /> and <span class="ink-at" data-ink="hero2|0|builder">builder<img class="ink ink--hero-builder" src="/assets/ink/hero-builder.webp" width="359" height="94" alt="" decoding="async" /></span></span>
           </h1>
           <hr class="rule rule--mid" />
 
@@ -59,18 +59,19 @@
               <img class="portrait__photo portrait__plate" data-plate="c" src="/assets/portrait.png" alt="" />
               <!-- Wear lifted from a photo of a scuffed tape box (rubs, ripped-tape marks, chipped edges) -->
               <img class="portrait__wear" src="/assets/photo-wear.png" alt="" />
-              <img class="note note--number" src="/assets/notes/number.webp" width="355" height="98" alt="" />
+              <img class="ink ink--hero-smile-big" src="/assets/ink/hero-smile-big.webp" width="153" height="148" alt="" decoding="async" />
+              <img class="ink ink--hero-smile-small" src="/assets/ink/hero-smile-small.webp" width="83" height="104" alt="" decoding="async" />
+              <img class="ink ink--hero-date-old" src="/assets/ink/hero-date-old.webp" width="183" height="120" alt="" decoding="async" />
+              <img class="ink ink--hero-date" src="/assets/ink/hero-date.webp" width="51" height="72" alt="" decoding="async" />
+              <img class="ink ink--hero-email" src="/assets/ink/hero-email.webp" width="233" height="79" alt="" decoding="async" />
             </div>
           </div>
 
           <!-- Pen marks on the box (Figma: the handwriting sheet). See "Handwriting" in styles.css -->
-          <img class="note note--welcome" src="/assets/notes/welcome.webp" width="519" height="247" alt="Handwritten: Welcome!" />
-          <img class="note note--arrow" src="/assets/notes/arrow.webp" width="162" height="51" alt="" />
-          <img class="note note--1989" src="/assets/notes/1989.webp" width="172" height="108" alt="" />
-          <img class="note note--box" src="/assets/notes/box.webp" width="333" height="81" alt="" />
 
           <div class="bio">
-            <p>I'm a London-based design generalist with passion for craft, growth and building my own apps and agents</p>
+            <p>I'm a London-based design generalist with passion for <span class="ink-at" data-ink="bio|0|craft, growth">craft, growth<img class="ink ink--hero-growth" src="/assets/ink/hero-growth.webp" width="416" height="111" alt="" decoding="async" /></span> and building my own apps and agents</p>
+            <img class="ink ink--hero-welcome" src="/assets/ink/hero-welcome.webp" width="462" height="426" alt="Handwritten: Welcome to my website! Hope you will get a good grasp of who I am and what kind of designer I am :)" decoding="async" />
           </div>
           <hr class="bio-rule" />
 
@@ -81,9 +82,9 @@
           </a>
 
           <ul class="social" aria-label="Elsewhere">
-            <li><a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)"><img src="/assets/github.svg" width="42" height="40.9639" alt="" /></a></li>
-            <li><a href="https://www.linkedin.com/in/vahanhovh/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"><img src="/assets/linkedin.svg" width="42" height="42" alt="" /></a></li>
-            <li class="social__medium"><a href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer" aria-label="Medium (opens in a new tab)"><img src="/assets/medium.svg" width="47" height="47" alt="" /></a></li>
+            <li><a href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)"><img src="/assets/github.svg" width="42" height="40.9639" alt="" /></a><img class="ink ink--hero-github" src="/assets/ink/hero-github.webp" width="187" height="110" alt="" decoding="async" /></li>
+            <li><a href="https://www.linkedin.com/in/vahanhovh/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"><img src="/assets/linkedin.svg" width="42" height="42" alt="" /></a><img class="ink ink--hero-linkedin" src="/assets/ink/hero-linkedin.webp" width="179" height="72" alt="" decoding="async" /></li>
+            <li class="social__medium"><a href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer" aria-label="Medium (opens in a new tab)"><img src="/assets/medium.svg" width="47" height="47" alt="" /></a><img class="ink ink--hero-medium" src="/assets/ink/hero-medium.webp" width="230" height="63" alt="" decoding="async" /></li>
           </ul>
         </div>
       </main>
@@ -119,7 +120,7 @@
     <section class="about" id="intro" aria-labelledby="intro-title">
       <div class="about__pin">
         <div class="about__sheet">
-          <div class="box box--intro" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--intro"></i><i class="box__wear box__wear--right wear--intro"></i><i class="box__wear box__wear--bottom wear--intro"></i><i class="box__wear box__wear--corner wear--intro"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
+          <div class="box box--intro" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__band"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--intro"></i><i class="box__wear box__wear--right wear--intro"></i><i class="box__wear box__wear--bottom wear--intro"></i><i class="box__wear box__wear--corner wear--intro"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
           <div class="sheet-clip">
           <div class="sheet-shade" aria-hidden="true"></div>
           <div class="about__content" data-about-content>
@@ -127,13 +128,15 @@
             <div class="about__block">
               <hr class="about__rule" />
               <div class="about__text">
-                <p class="about__lead">I’m a product designer with <em class="about__years">15 years<img class="note note--underline" src="/assets/notes/underline.webp" width="319" height="27" alt="" loading="lazy" decoding="async" /></em> of experience across <span class="nowrap">early-stage</span> <br class="about__break" />startups, enterprise, and studio&nbsp;work.</p>
-                <p>I was a founding designer at <em>CodeSignal</em> and <em>Krisp</em>, where I built the product and design practice from zero, and later led design at <em>Perkbox</em>.<br />Currently Lead Designer at&nbsp;<em>HSI</em>.</p>
+                <p class="about__lead">I’m a product designer with <br class="about__break" /><em class="nowrap ink-at" data-ink="lead|0|10+ years">10+ years<img class="ink ink--years-saas" src="/assets/ink/years-saas.webp" width="283" height="26" alt="" loading="lazy" decoding="async" /></em> of experience building <br class="about__break" />SaaS and <span class="ink-at" data-ink="lead|1|AI products">AI products<img class="ink ink--years-ai" src="/assets/ink/years-ai.webp" width="347" height="51" alt="" loading="lazy" decoding="async" /></span> and leading design teams.<img class="ink ink--years-love" src="/assets/ink/years-love.webp" width="796" height="400" alt="Handwritten: I love designing! Just simply love it! And I love building my own apps." loading="lazy" decoding="async" /><img class="ink ink--years-blah" src="/assets/ink/years-blah.webp" width="492" height="73" alt="" loading="lazy" decoding="async" /></p>
+                <p>Currently, I’m bringing <span class="ink-at" data-ink="p2|0|AI-driven">AI-driven<img class="ink ink--years-driven" src="/assets/ink/years-driven.webp" width="177" height="36" alt="" loading="lazy" decoding="async" /><img class="ink ink--years-wow" src="/assets/ink/years-wow.webp" width="142" height="81" alt="" loading="lazy" decoding="async" /></span> experiences to the highly regulated health and safety industry.<br /><span class="ink-at" data-ink="p2|1|Beyond">Beyond<img class="ink ink--years-dash" src="/assets/ink/years-dash.webp" width="80" height="31" alt="" loading="lazy" decoding="async" /></span> my day-to-day work, I build my own products, <em>write</em> about design, <em>speak at</em> events, and <em>mentor designers</em> on ADPList.</p>
               </div>
             </div>
-            <img class="note note--love" src="/assets/notes/love.webp" width="600" height="464" alt="Handwritten: I love designing and building" loading="lazy" decoding="async" />
             <!-- Particle graph (Figma: Reel graph, Style=Cutout): circles with rounded cut-outs
                  inspired by metal reel-to-reel spools. Particles spring away from the cursor. -->
+            <img class="ink ink--years-vahan" src="/assets/ink/years-vahan.webp" width="390" height="215" alt="" loading="lazy" decoding="async" />
+            <img class="ink ink--years-email" src="/assets/ink/years-email.webp" width="411" height="115" alt="Handwritten: vahan.hovh@gmail.com" loading="lazy" decoding="async" />
+            <img class="ink ink--years-scroll" src="/assets/ink/years-scroll.webp" width="395" height="288" alt="Handwritten: Scroll a little. Yeah!" loading="lazy" decoding="async" />
             <div class="reel-graph" data-reel-graph>
                 <svg class="reel-graph__svg" viewBox="0 0 675 300" width="675" height="300" fill="none" aria-hidden="true" focusable="false">
                 <g data-axle>
@@ -263,20 +266,23 @@
          is open and on screen (main.js) -->
     <section class="work" id="work" aria-labelledby="work-title">
       <div class="box box--work" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--work"></i><i class="box__wear box__wear--right wear--work"></i><i class="box__wear box__wear--bottom wear--work"></i><i class="box__wear box__wear--corner wear--work"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
-      <hr class="work__rule" />
-      <h2 class="card-title" id="work-title">Work</h2>
+      <hr class="card-rule card-rule--light" />
+      <h2 class="card-title" id="work-title"><span class="ink-at" data-ink="work|0|Work">Work<img class="ink ink--work-superb" src="/assets/ink/work-superb.webp" width="331" height="148" alt="" loading="lazy" decoding="async" /></span></h2>
       <ol class="work__list">
         <li class="case" data-case>
           <div class="case__media"><video src="/assets/work/timetogo.mp4" poster="/assets/work/timetogo.png" width="1350" height="1080" muted loop playsinline preload="none" aria-hidden="true" data-case-video></video></div>
           <div class="case__body">
             <div class="case__intro">
-              <p class="case__meta"><span class="case__label">Personal project</span><span class="case__date">11/26</span></p>
+              <p class="case__meta"><span class="case__label">Side project</span><span class="case__date">11/26</span></p>
               <h3 class="case__title">TimeToGO app</h3>
               <p class="case__desc">Time to Go is an iPhone app that tells you when to leave home to get to work on time.</p>
             </div>
-            <div class="case__results">
-              <h4 class="case__results-title">Results</h4>
-              <p class="case__desc">App designed and published at App Store</p>
+            <div class="case__more">
+              <div class="case__results">
+                <h4 class="case__results-title">Results</h4>
+                <p class="case__result">App fully designed by me and published on App Store</p>
+              </div>
+              <p class="case__soon">Case study soon</p>
             </div>
           </div>
         </li>
@@ -288,9 +294,12 @@
               <h3 class="case__title">Restructuring AI app builder</h3>
               <p class="case__desc">Time to Go is an iPhone app that tells you when to leave home to get to work on time.</p>
             </div>
-            <div class="case__results">
-              <h4 class="case__results-title">Results</h4>
-              <p class="case__desc">Results to come</p>
+            <div class="case__more">
+              <div class="case__results">
+                <h4 class="case__results-title">Results</h4>
+                <p class="case__result">Results to come</p>
+              </div>
+              <p class="case__soon">Case study soon</p>
             </div>
           </div>
         </li>
@@ -302,9 +311,12 @@
               <h3 class="case__title">Building Perkbox’s self-serve renewal infrastructure from zero</h3>
               <p class="case__desc">How I designed a product-led monetisation system serving</p>
             </div>
-            <div class="case__results">
-              <h4 class="case__results-title">Results</h4>
-              <p class="case__desc">Results to come</p>
+            <div class="case__more">
+              <div class="case__results">
+                <h4 class="case__results-title">Results</h4>
+                <dl class="case__figures"><div><dt>ACV</dt><dd>+10%</dd></div><div><dt>Adoption</dt><dd>60%</dd></div><div><dt>RR</dt><dd>+19%</dd></div></dl>
+              </div>
+              <p class="case__soon">Case study soon</p>
             </div>
           </div>
         </li>
@@ -316,9 +328,12 @@
               <h3 class="case__title">Case study placeholder</h3>
               <p class="case__desc">A short line about the project, the problem and your part in it.</p>
             </div>
-            <div class="case__results">
-              <h4 class="case__results-title">Results</h4>
-              <p class="case__desc">Results to come</p>
+            <div class="case__more">
+              <div class="case__results">
+                <h4 class="case__results-title">Results</h4>
+                <p class="case__result">Results to come</p>
+              </div>
+              <p class="case__soon">Case study soon</p>
             </div>
           </div>
         </li>
@@ -343,12 +358,12 @@
              animated by main.js like the rings in the hero -->
         <svg class="story__grooves" viewBox="0 0 482 482" width="482" height="482" fill="none" aria-hidden="true" focusable="false" data-story-grooves></svg>
         <hr class="story__rule story__rule--top" />
-        <h2 class="card-title story__title" id="story-title">My story</h2>
+        <h2 class="card-title story__title" id="story-title"><span class="ink-at" data-ink="storyT|0|My story">My story<img class="ink ink--story-dots" src="/assets/ink/story-dots.webp" width="280" height="52" alt="" loading="lazy" decoding="async" /></span></h2>
         <div class="story__text">
-          <p>My design journey began in my teens, dabbling in game design, which led me to pursue Graphic, Web, and UX Design.</p>
-          <p>A career highlight was joining CodeSignal as its founding designer, working alongside Silicon Valley entrepreneurs and learning how digital businesses scale.</p>
-          <p>Since then, I’ve helped startups like Krisp and led design teams at Perkbox.</p>
-          <p>After switching to a Global Talent visa, I’ve been freelancing, focusing on user-centered solutions and design strategy.</p>
+          <p>My design journey began with game design in my teens. Since then, I’ve helped build <span class="ink-at" data-ink="story|0|CodeSignal">CodeSignal<img class="ink ink--story-codesignal" src="/assets/ink/story-codesignal.webp" width="149" height="50" alt="" loading="lazy" decoding="async" /></span> and Krisp, led design at <span class="ink-at" data-ink="story|1|Perkbox">Perkbox<img class="ink ink--story-perkbox" src="/assets/ink/story-perkbox.webp" width="219" height="59" alt="" loading="lazy" decoding="async" /></span> and worked with <span class="ink-at" data-ink="story|2|Modelence">Modelence<img class="ink ink--story-modelence" src="/assets/ink/story-modelence.webp" width="194" height="54" alt="" loading="lazy" decoding="async" /></span>.</p>
+          <p>Today, I lead design at HSI, bringing AI to the highly regulated health and safety industry, while building my own products, Time to Go and Loqsh.</p>
+          <p>I believe that in the age of AI, critical thinking, systems thinking and deep user understanding matter more than ever. AI may change how we design, but not the importance of understanding what we design and&nbsp;why.</p>
+          <img class="ink ink--story-more" src="/assets/ink/story-more.webp" width="780" height="419" alt="Handwritten: More about me. Enjoy!" loading="lazy" decoding="async" />
         </div>
         <div class="story__portrait">
           <!-- Printed as three ink plates; they slide apart on hover, as in the hero (main.js) -->
@@ -356,9 +371,9 @@
           <img class="story__photo portrait__plate" data-plate="m" src="/assets/about-photo.png" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
           <img class="story__photo portrait__plate" data-plate="c" src="/assets/about-photo.png" width="1010" height="1248" alt="" loading="lazy" decoding="async" />
           <img class="story__wear" src="/assets/photo-wear.png" alt="" loading="lazy" />
+          <img class="ink ink--story-faces" src="/assets/ink/story-faces.webp" width="308" height="266" alt="" loading="lazy" decoding="async" />
         </div>
         <hr class="story__rule story__rule--bottom" />
-        <img class="note note--more" src="/assets/notes/more.webp" width="547" height="280" alt="Handwritten: More about me" loading="lazy" decoding="async" />
         </div>
         </div>
       </div>
@@ -370,12 +385,12 @@
          itself (.box__print), so they wrap over the folds under the wear. -->
     <section class="articles" id="articles" aria-labelledby="articles-title">
       <div class="box box--articles" aria-hidden="true"><i class="box__shadow"></i><div class="box__lid"><div class="box__board"><i class="box__light"></i><i class="box__print"></i><i class="box__grain"></i><i class="box__glints"></i><i class="box__wear wear--articles"></i><i class="box__wear box__wear--right wear--articles"></i><i class="box__wear box__wear--bottom wear--articles"></i><i class="box__wear box__wear--corner wear--articles"></i><i class="box__rolls"><i class="box__roll box__roll--top"></i><i class="box__roll box__roll--left"></i><i class="box__roll box__roll--right"></i><i class="box__roll box__roll--bottom"></i><i class="box__roll box__roll--corners"></i></i></div></div></div>
-      <hr class="articles__rule" />
-      <h2 class="card-title" id="articles-title">Articles</h2>
+      <hr class="card-rule" />
+      <h2 class="card-title articles__heading" id="articles-title">Articles <span class="articles__count" aria-hidden="true"><img class="ink ink--art-count" src="/assets/ink/art-count.webp" width="219" height="114" alt="" loading="lazy" decoding="async" /><img class="ink ink--art-have" src="/assets/ink/art-have.webp" width="228" height="119" alt="Handwritten: I have written more ;D" loading="lazy" decoding="async" aria-hidden="true" /><img class="ink ink--art-more" src="/assets/ink/art-more.webp" width="444" height="136" alt="" loading="lazy" decoding="async" /></span><span class="visually-hidden">(4 of 13. I have written more)</span></h2>
       <ul class="articles__list">
         <li class="article">
           <a class="article__link" href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer">
-            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">11-07/24</span></span>
+            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">11-07/24</span><img class="ink ink--art-publication" src="/assets/ink/art-publication.webp" width="265" height="226" alt="Handwritten: This is the publication" loading="lazy" decoding="async" /></span>
             <span class="article__title">Founders, don’t miss a great opportunity. Learn design.</span>
             <span class="article__desc">Why and how is design knowledge becoming increasingly vital for tech entrepreneurs?</span>
             <span class="visually-hidden">(opens in a new tab)</span>
@@ -383,7 +398,7 @@
         </li>
         <li class="article">
           <a class="article__link" href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer">
-            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">08-10/24</span></span>
+            <span class="case__meta"><span class="case__label">UX Planet</span><span class="case__date">08-10/24</span><img class="ink ink--art-tick" src="/assets/ink/art-tick.webp" width="26" height="49" alt="" loading="lazy" decoding="async" /></span>
             <span class="article__title">A critical yet overlooked skill needed to build an effective design system</span>
             <span class="article__desc">The real reason why most products don’t have solid Design Systems in place.</span>
             <span class="visually-hidden">(opens in a new tab)</span>
@@ -407,21 +422,31 @@
         </li>
       </ul>
       <a class="cta articles__cta" href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer"><span>See my blog</span><span class="visually-hidden">(opens in a new tab)</span></a>
-      <img class="note note--medium" src="/assets/notes/medium.webp" width="412" height="555" alt="Handwritten: Read more in my Medium" loading="lazy" decoding="async" />
+      <img class="ink ink--art-juniors" src="/assets/ink/art-juniors.webp" width="124" height="164" alt="" loading="lazy" decoding="async" />
+      <img class="ink ink--art-medium" src="/assets/ink/art-medium.webp" width="430" height="482" alt="Handwritten: Read more in my Medium" loading="lazy" decoding="async" />
+      <img class="ink ink--art-arrow" src="/assets/ink/art-arrow.webp" width="382" height="217" alt="" loading="lazy" decoding="async" />
     </section>
 
-    <!-- Thank you: one screen, with where the design comes from. The reel can be spun (main.js) -->
-    <section class="tale" id="story" aria-labelledby="tale-title">
+    <!-- Thank you: one screen, with where the design comes from. The
+         objects react to the mouse, and the reel can be spun (main.js) -->
+    <section class="tale" id="story" aria-labelledby="tale-title" data-keepsakes>
       <div class="tale__scene">
+        <img class="tale__photo tale__photo--orwo" draggable="false" src="/assets/tale/orwo-box.webp" width="994" height="957" alt="An ORWO tape box with blue, white, yellow and red rings" loading="lazy" decoding="async" />
+        <img class="tale__photo tale__photo--childhood" draggable="false" src="/assets/tale/childhood.webp" width="664" height="920" alt="An old black-and-white photo of a small child sitting on the floor" loading="lazy" decoding="async" />
         <div class="tale__words">
-          <h2 class="tale__title" id="tale-title">Thank you</h2>
-          <p class="tale__text">This website is inspired by my dad’s <span class="nowrap">reel-to-reels</span> and the BASF tape boxes I fell in love with as a kid.</p>
+          <h2 class="tale__title" id="tale-title">Thanks for scrolling so far!</h2>
+          <p class="tale__text">This website is inspired by my dad’s <span class="nowrap">reel-to-reel</span> tape recorders and the <span class="ink-at" data-ink="tale|0|BASF tape boxes">BASF tape boxes<img class="ink ink--end-boxes" src="/assets/ink/end-boxes.webp" width="323" height="79" alt="" loading="lazy" decoding="async" /></span> I fell in love with as a <span class="ink-at" data-ink="tale|1|child">child<img class="ink ink--end-child" src="/assets/ink/end-child.webp" width="110" height="82" alt="" loading="lazy" decoding="async" /><img class="ink ink--end-arrow" src="/assets/ink/end-arrow.webp" width="854" height="300" alt="" loading="lazy" decoding="async" /></span>.</p>
+          <p class="tale__text">Long before I knew what <span class="ink-at" data-ink="tale|2|design was">design was<img class="ink ink--end-design" src="/assets/ink/end-design.webp" width="125" height="17" alt="" loading="lazy" decoding="async" /></span>, they made me feel the power of it. They were my first encounter with <span class="ink-at" data-ink="tale|3|truly great design,">truly great design,<img class="ink ink--end-truly" src="/assets/ink/end-truly.webp" width="394" height="29" alt="" loading="lazy" decoding="async" /></span> which is why those BASF designs still <span class="ink-at" data-ink="tale|4|mean so much">mean so much<img class="ink ink--end-smile" src="/assets/ink/end-smile.webp" width="101" height="99" alt="" loading="lazy" decoding="async" /></span> to me.</p>
         </div>
+        <img class="ink ink--end-childhood" src="/assets/ink/end-childhood.webp" width="439" height="183" alt="Handwritten: Me at the age of 3 or 4. Good, I look just like my son, Arthur" loading="lazy" decoding="async" />
+        <img class="ink ink--end-box" src="/assets/ink/end-box.webp" width="429" height="412" alt="Handwritten: AI? This guy didn’t even have computers! Just look at this eternal masterpiece!" loading="lazy" decoding="async" />
+        <img class="ink ink--end-reel" src="/assets/ink/end-reel.webp" width="421" height="228" alt="Handwritten: Man, just look at this design!!!" loading="lazy" decoding="async" />
+        <img class="ink ink--end-orwo" src="/assets/ink/end-orwo.webp" width="362" height="159" alt="Handwritten: Orwo was cool too!" loading="lazy" decoding="async" />
+        <img class="ink ink--end-scroll" src="/assets/ink/end-scroll.webp" width="847" height="169" alt="Handwritten: Scroll bit more :D" loading="lazy" decoding="async" />
         <div class="tale__pack" data-pack-play>
           <img class="tale__box" draggable="false" src="/assets/tale/lp35-box.webp" width="900" height="900" alt="A worn BASF LP35 tape box: black with a turquoise stripe" loading="lazy" decoding="async" />
           <img class="tale__reel" draggable="false" src="/assets/tale/reel.webp" width="457" height="457" alt="A BASF tape reel with an orange label" loading="lazy" decoding="async" />
         </div>
-        <img class="note tale__note" src="/assets/notes/iconic.webp" width="339" height="156" alt="Handwritten: Iconic" loading="lazy" decoding="async" />
       </div>
     </section>
 
@@ -434,29 +459,23 @@
         <li class="social__medium"><a href="https://medium.com/@vahanhovh" target="_blank" rel="noopener noreferrer" aria-label="Medium (opens in a new tab)"><img src="/assets/medium.svg" width="47" height="47" alt="" /></a></li>
       </ul>
       <p class="outro__foot"><span>2026 All rights reserved</span><span>Vahan Hovhannisyan</span></p>
-      <img class="note note--scroll" src="/assets/notes/scroll.webp" width="127" height="309" alt="Handwritten: Scroll up to restore the tape!" loading="lazy" decoding="async" />
-      <img class="note note--footers" src="/assets/notes/footers.webp" width="414" height="356" alt="Handwritten: I hate designing footers :(" loading="lazy" decoding="async" />
     </footer>
 
     <!-- Tape deck: two reels pinned to the viewport edge, driven by scroll (main.js) -->
     <svg class="deck" aria-hidden="true" focusable="false">
       <defs>
-        <!-- Reel body from assets/reel-top.svg (disc with window cut-outs, screws, hub) -->
-        <linearGradient id="hub-gradient" x1="34" y1="36" x2="38.4" y2="36" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#C9C9C9" />
-          <stop offset="1" stop-color="#8C8C8C" />
-        </linearGradient>
-        <g id="reel-body">
-          <path d="M36 0C55.8823 0 72 16.1177 72 36C72 55.8823 55.8823 72 36 72C16.1177 72 0 55.8823 0 36C0 16.1177 16.1177 0 36 0ZM39.2812 48.4502C39.1981 47.9201 38.6719 47.5827 38.1445 47.6816C36.7148 47.9498 35.2852 47.9498 33.8555 47.6816C33.3281 47.5827 32.8019 47.9201 32.7188 48.4502L30.1934 64.5537C30.1187 65.0298 30.4324 65.4824 30.9072 65.5645C34.3019 66.1494 37.6971 66.1494 41.0918 65.5645C41.5669 65.4826 41.8813 65.03 41.8066 64.5537L39.2812 48.4502ZM14.1748 16.6943C13.7998 16.3917 13.2518 16.4375 12.9434 16.8076C10.7393 19.455 9.04139 22.3955 7.85059 25.6279C7.68418 26.0801 7.91866 26.5775 8.36816 26.751L23.5771 32.6162C24.0777 32.8092 24.6324 32.5226 24.8105 32.0166C25.2932 30.6444 26.008 29.4058 26.9551 28.3018C27.3044 27.8945 27.2758 27.2707 26.8584 26.9336L14.1748 16.6943ZM59.0566 16.8076C58.7482 16.4375 58.2002 16.3918 57.8252 16.6943L45.1416 26.9336C44.7241 27.2707 44.6956 27.8945 45.0449 28.3018C45.992 29.4058 46.7068 30.6445 47.1895 32.0166C47.3677 32.5225 47.9223 32.8092 48.4229 32.6162L63.6318 26.751C64.0812 26.5774 64.3158 26.08 64.1494 25.6279C62.9586 22.3955 61.2607 19.455 59.0566 16.8076Z" fill="#F9F9F9" />
-          <circle cx="36.1" cy="43.7942" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5" />
-          <path d="M35 43.794H36.2M35.6 43.194V44.394" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A" />
-          <circle cx="36.1" cy="36" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5" />
-          <path d="M35 36H36.2M35.6 35.4V36.6" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A" />
-          <circle cx="36.1" cy="28.2058" r="0.975" fill="#EDEDED" stroke-width="0.25" stroke="#B5B5B5" />
-          <path d="M35 28.206H36.2M35.6 27.606V28.806" stroke-width="0.25" stroke-linecap="round" stroke="#9A9A9A" />
-          <path d="M35.944 38V39.4M34.212 35L33 34.3M37.676 35L38.888 34.3" stroke-width="0.45" stroke-linecap="round" stroke="#6E6E6E" />
-          <circle cx="36.2" cy="36" r="2.05" fill="url(#hub-gradient)" stroke-width="0.3" stroke="#5A5A5A" />
-          <circle cx="36.1" cy="36" r="1.225" fill="#F9F9F9" stroke-width="0.25" stroke="#5A5A5A" />
+        <!-- Bottom reel: Vahan's white BASF reel from Figma (Group 21, 64px). Its windows and
+             slot are open, so the live tape pack drawn by main.js shows through -->
+        <g id="reel-body" transform="scale(1.125)">
+          <path d="M30.0791 0.000976562C30.53 0.00496407 30.8175 0.0303789 31.0195 0.165039C31.1883 0.277661 31.4218 0.56636 31.4219 1.50098H31.4229V23.9561H32.8076V1.44238C32.8171 0.553991 33.0428 0.275322 33.208 0.165039C33.3803 0.0500927 33.6149 0.0135961 33.96 0.00292969C41.7317 0.479988 49.0895 3.77977 54.627 9.32227C60.6281 15.329 64 23.4759 64 31.9707C63.9999 40.4654 60.6281 48.6125 54.627 54.6191C48.6258 60.6256 40.4867 64 32 64C23.5133 64 15.3742 60.6256 9.37305 54.6191C3.37194 48.6125 5.87637e-05 40.4654 0 31.9707C0 23.4759 3.37188 15.329 9.37305 9.32227C14.9198 3.77049 22.293 0.469358 30.0791 0.000976562ZM38.5596 41.4512C36.6325 42.7873 34.3442 43.5029 32 43.5029C29.6558 43.5029 27.3675 42.7873 25.4404 41.4512L26.624 55.7041C30.1631 56.507 33.8369 56.507 37.376 55.7041L38.5596 41.4512ZM14.1533 15.4434C11.6891 18.1098 9.85211 21.2944 8.77734 24.7637L20.5186 32.915C20.3265 30.5769 20.8513 28.2357 22.0234 26.2041C23.1955 24.1725 24.959 22.5472 27.0781 21.5449L14.1533 15.4434ZM36.9219 21.5449C39.041 22.5472 40.8045 24.1725 41.9766 26.2041C43.1487 28.2357 43.6735 30.5769 43.4814 32.915L55.2227 24.7637C54.1479 21.2944 52.3109 18.1098 49.8467 15.4434L36.9219 21.5449Z" fill="white" />
+          <path d="M32.0326 42.9889C38.0945 42.9889 43.0086 38.0702 43.0086 32.0027C43.0086 25.9353 38.0945 21.0166 32.0326 21.0166C25.9708 21.0166 21.0566 25.9353 21.0566 32.0027C21.0566 38.0702 25.9708 42.9889 32.0326 42.9889Z" fill="#FB552D" />
+          <path d="M40.5928 32.0023C40.5925 27.2706 36.7596 23.4348 32.0322 23.4348C27.305 23.4351 23.4729 27.2707 23.4727 32.0023C23.4727 36.7341 27.3049 40.5705 32.0322 40.5707C36.7598 40.5707 40.5928 36.7342 40.5928 32.0023ZM41.0088 32.0023C41.0088 36.9642 36.9895 40.9871 32.0322 40.9871C27.0751 40.9869 23.0566 36.964 23.0566 32.0023C23.0569 27.0408 27.0753 23.0187 32.0322 23.0184C36.9894 23.0184 41.0086 27.0406 41.0088 32.0023Z" fill="white" />
+          <path d="M38.7363 32.0028C38.7363 28.2969 35.7347 25.2926 32.0322 25.2925C28.3297 25.2925 25.3281 28.2969 25.3281 32.0028C25.3282 35.7087 28.3297 38.7131 32.0322 38.7131C35.7347 38.713 38.7363 35.7086 38.7363 32.0028ZM39.1523 32.0028C39.1523 35.9386 35.9644 39.1294 32.0322 39.1295C28.1 39.1295 24.9122 35.9386 24.9121 32.0028C24.9121 28.0669 28.1 24.8761 32.0322 24.8761C35.9644 24.8762 39.1523 28.0669 39.1523 32.0028Z" fill="white" />
+          <path d="M32.0323 37.0954C34.8424 37.0954 37.1203 34.8153 37.1203 32.0027C37.1203 29.1901 34.8424 26.91 32.0323 26.91C29.2223 26.91 26.9443 29.1901 26.9443 32.0027C26.9443 34.8153 29.2223 37.0954 32.0323 37.0954Z" fill="white" />
+          <path d="M32.0319 33.7003C32.9686 33.7003 33.7279 32.9403 33.7279 32.0027C33.7279 31.0652 32.9686 30.3052 32.0319 30.3052C31.0953 30.3052 30.3359 31.0652 30.3359 32.0027C30.3359 32.9403 31.0953 33.7003 32.0319 33.7003Z" fill="#231A15" />
+          <path d="M31.4561 29.2482C31.4561 28.9299 31.7143 28.6716 32.0323 28.6715C32.3504 28.6715 32.6085 28.9298 32.6085 29.2482V31.6694L34.7042 32.8805C34.9797 33.0396 35.0741 33.3925 34.9151 33.6683C34.7561 33.9438 34.4044 34.0383 34.129 33.8794L32.0323 32.6684L29.9366 33.8794C29.6611 34.0386 29.3085 33.9441 29.1495 33.6683C28.9905 33.3925 29.0849 33.0396 29.3604 32.8805L31.4561 31.6694V29.2482Z" fill="#231A15" />
+          <path d="M27.5518 37.1915H36.5118V41.2272H27.5518V37.1915Z" fill="#161616" />
+          <path d="M29.5928 39.7696C29.5927 39.6784 29.5556 39.5907 29.4912 39.5262C29.4267 39.4618 29.3391 39.4255 29.248 39.4255H28.5361V40.1146H29.248C29.3393 40.1146 29.4267 40.0775 29.4912 40.013C29.5557 39.9484 29.5928 39.8609 29.5928 39.7696ZM33.5439 39.7539C33.5439 39.6965 33.5314 39.6624 33.5176 39.6396C33.503 39.6155 33.479 39.5907 33.4375 39.5653C33.3448 39.5086 33.2128 39.4736 33.0332 39.4265C32.8728 39.3844 32.6676 39.3304 32.5059 39.2212C32.3246 39.0988 32.2002 38.9098 32.2002 38.6328C32.2002 38.411 32.2912 38.2147 32.4521 38.0766C32.6105 37.9408 32.8236 37.8723 33.0566 37.8723C33.3863 37.8724 33.7114 38.0383 33.9111 38.3581L33.7285 38.4725L33.5449 38.5868C33.4248 38.3948 33.2386 38.3045 33.0566 38.3044C32.9058 38.3044 32.798 38.3488 32.7324 38.405C32.6697 38.4591 32.6318 38.5346 32.6318 38.6328C32.6318 38.7561 32.6764 38.8157 32.7471 38.8635C32.8371 38.9242 32.9675 38.9622 33.1426 39.0081C33.2989 39.0491 33.5038 39.0984 33.6631 39.1958C33.7476 39.2475 33.8288 39.3174 33.8877 39.4148C33.9473 39.5133 33.9766 39.6274 33.9766 39.7539C33.9765 39.9945 33.8755 40.2008 33.7002 40.3424C33.5292 40.4804 33.3014 40.5466 33.0566 40.5467C32.6722 40.5467 32.3412 40.3884 32.1367 40.0609L32.3203 39.9465L32.5039 39.8312C32.6194 40.0161 32.8011 40.1146 33.0566 40.1146C33.2276 40.1146 33.3519 40.0681 33.4287 40.0061C33.5012 39.9476 33.5439 39.8655 33.5439 39.7539ZM31.0088 37.8723C31.0999 37.8725 31.1813 37.9301 31.2119 38.016L32.0117 40.2573L31.8086 40.3306L31.6045 40.403L31.4043 39.8419H30.6123L30.4121 40.403L30.208 40.3306L30.0049 40.2573L30.8047 38.016C30.8354 37.93 30.9175 37.8723 31.0088 37.8723ZM35.8721 37.8723V38.3044H34.8086V38.9935H35.6807V39.4255H34.8086V40.3306H34.376V38.0883C34.376 37.9689 34.4735 37.8723 34.5928 37.8723H35.8721ZM30.7666 39.4099H31.25L31.0078 38.7315L30.7666 39.4099ZM29.4639 38.6484C29.4638 38.5573 29.4277 38.4695 29.3633 38.405C29.2988 38.3407 29.2112 38.3044 29.1201 38.3044H28.5361V38.9935H29.1201C29.2112 38.9935 29.2988 38.9571 29.3633 38.8928C29.4278 38.8282 29.4639 38.7397 29.4639 38.6484ZM29.8965 38.6484C29.8965 38.8323 29.8304 39.0093 29.7129 39.1489C29.7422 39.1708 29.7707 39.1941 29.7969 39.2202C29.9423 39.3658 30.0243 39.5637 30.0244 39.7696C30.0244 39.9756 29.9424 40.1732 29.7969 40.3189C29.6513 40.4646 29.4539 40.5467 29.248 40.5467H28.3203C28.2011 40.5467 28.1046 40.4499 28.1045 40.3306V38.0883C28.1045 37.9689 28.201 37.8723 28.3203 37.8723H29.1201C29.3259 37.8723 29.5234 37.9544 29.6689 38.1001C29.8143 38.2456 29.8964 38.4427 29.8965 38.6484Z" fill="white" />
         </g>
         <!-- Top reel: light flanges and centre label from Figma (Reel / Orange label); its
              windows are open so the live tape pack drawn by main.js shows through -->
