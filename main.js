@@ -57,7 +57,7 @@ const reels = ["top", "bottom"].map((name, i) => {
     group,
     pack: group.querySelector("[data-pack]"),
     body: group.querySelector("[data-body]"),
-    angle: i === 0 ? 0 : 60, // bottom reel sits rotated 60° in the design
+    angle: 0, // the bottom reel starts with its BASF label upright
     radius: name === "top" ? R_EMPTY : R_FULL,
     y: 0,
   };
@@ -673,7 +673,20 @@ updateStage();
 // appears until the end of the next screen, the faint particles slide out of the bold one
 // to their places, rolling as they go.
 
-const ABOUT_DESIGN_W = 1311, ABOUT_DESIGN_H = 880;
+const ABOUT_DESIGN_W = 1311, ABOUT_DESIGN_H = 888;
+
+// The card grid (styles.css, "Card grid") on the two cards that are drawn at their design
+// size and scaled to fit (k). Their height sets the scale, but their columns still run the
+// full width of the card, with the same margins and gutters on screen as Work and Articles.
+const cardVar = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+function setCardGrid(set, sw, k, designW) {
+  const spare = sw - designW * k;
+  set("--w", `${(sw / k).toFixed(2)}px`);
+  set("--m", `${(cardVar("--card-side") / k).toFixed(2)}px`);
+  set("--g", `${(cardVar("--card-gutter") / k).toFixed(2)}px`);
+  // the handwriting isn't on the grid: it stays where it was when the card was centred
+  set("--note-x", `${spare > 60 ? (spare / 2 / k).toFixed(2) : 0}px`);
+}
 const ABOUT_FROM = THROW[0], ABOUT_TO = 2; // in screens of scroll: the box appears … all spread out
 const GRAPH_ANCHOR = 525; // bold reel centre (SVG units); the others start stacked on it
 const GRAPH_START = 0.06; // how far apart they start (fraction of their final distance)
@@ -712,15 +725,15 @@ const graphAxles = [...graph.querySelectorAll("[data-axle-line]")];
 // Anything narrower or portrait: a fluid column beside the menu (tablets) or below it
 // (phones); the text size is fitted to the room left, and the graph lies flat under it.
 const ABOUT_FLUID_BELOW = 1000; // sheet width (px) under which the fluid layout is used
-const ABOUT_FONT_MAX = 40, ABOUT_FONT_MIN = 16;
-let ABOUT_PAD = 24; // 16 on phones
+const ABOUT_FONT_MAX = 36, ABOUT_FONT_MIN = 16;
+let ABOUT_PAD = 24; // the cards' side padding
 const aboutBlock = document.querySelector(".about__block");
 const aboutText = document.querySelector(".about__text");
 let graphUpright = true; // turned 90° (design) or lying flat (fluid)
 
-function fitAbout() {
+function layOutAbout() {
   const sw = aboutSheet.clientWidth, sh = aboutSheet.clientHeight;
-  ABOUT_PAD = deckMobile.matches ? 16 : 24;
+  ABOUT_PAD = cardVar("--card-side");
   const fluid = sw < ABOUT_FLUID_BELOW || sw / sh < 1.15;
   aboutContent.classList.toggle("is-fluid", fluid);
   const set = (k, v) => aboutContent.style.setProperty(k, v);
@@ -729,9 +742,7 @@ function fitAbout() {
     graph.style.transform = "";
     const k = Math.min(sw / ABOUT_DESIGN_W, sh / ABOUT_DESIGN_H);
     set("--about-scale", k.toFixed(4));
-    // centre it when there is real room to spare (keeps 1440 × 1024 exactly as designed)
-    const spare = sw - ABOUT_DESIGN_W * k;
-    set("--about-x", `${spare > 60 ? (spare / 2).toFixed(1) : 0}px`);
+    setCardGrid(set, sw, k, ABOUT_DESIGN_W);
     return;
   }
 
@@ -773,6 +784,21 @@ function fitAbout() {
     set("--graph-top", `${top + aboutBlock.offsetHeight + ABOUT_PAD}px`);
     graph.style.transform = `scale(${(fw / 675).toFixed(4)})`;
   }
+}
+
+// The black band is part of the box, under its grain, wear and bends, so it can't be the
+// paragraph's own background: it is given the paragraph's place. Offsets, not
+// getBoundingClientRect(): they leave out the toss.
+const aboutBox = document.querySelector(".box--intro");
+const aboutLead = document.querySelector(".about__lead");
+function fitAbout() {
+  layOutAbout();
+  const k = aboutContent.classList.contains("is-fluid") ? 1
+    : parseFloat(aboutContent.style.getPropertyValue("--about-scale"));
+  const set = (name, n) => aboutBox.style.setProperty(name, `${(n * k).toFixed(2)}px`);
+  set("--band-top", aboutBlock.offsetTop + aboutLead.offsetTop);
+  set("--band-width", aboutBlock.offsetLeft + aboutLead.offsetLeft + aboutLead.offsetWidth);
+  set("--band-height", aboutLead.offsetHeight);
 }
 
 function updateAbout() {
@@ -955,8 +981,8 @@ window.addEventListener("resize", queueWork);
 updateWork();
 
 // ---------- About: the record ----------
-// Built from Figma (Group 15): 16 grooves, a label ring, a centre ring and two solid
-// quarter bands (top-left and bottom-right). The grooves are spaced like a hand-drawn
+// Built from Figma (Component 3): 16 grooves, a label ring, a centre ring and solid
+// quarter bands (one wide one top-left, three narrower ones bottom-right). The grooves are spaced like a hand-drawn
 // gradient: open near the centre, tight towards the edge. Nothing turns. Instead the
 // gradient breathes: the grooves between the innermost and the outermost drift slowly
 // out towards the edge and back, so the gradient gets a little stronger, then a little
@@ -969,8 +995,10 @@ const REC_GROOVES = [ // [inner, outer] radius, outside in
   [174.58, 175.98], [163.6, 165], [151.43, 152.83], [138.01, 139.21], [123.05, 124.15], [106.4, 107.5],
 ];
 const REC_RINGS = [[45.49, 47.89], [13.69, 15.29]]; // label and centre
-const REC_SOLID = [151.26, 240.6]; // the solid quarter bands
-const REC_SOLID_AT = [Math.PI, 0]; // top-left, bottom-right
+const REC_SOLIDS = [ // the solid quarter bands: [inner, outer, start angle]
+  [151.26, 240.6, Math.PI], // top-left
+  [164.7, 189.1, 0], [203.4, 217.6, 0], [227.9, 233.2, 0], // bottom-right
+];
 const BREATH_SECONDS = 7; // one slow in-and-out of the gradient
 const BREATH_DEPTH = 0.16; // how far the gradient swings (as a power: 1 ± this)
 const BREATH_SCROLL = 0.004; // extra swing per unit of tape speed while scrolling
@@ -991,8 +1019,8 @@ if (recSvg) {
   for (const g of REC_GROOVES) recGrooves.push({ el: circle(g), r: (g[0] + g[1]) / 2 });
   REC_RINGS.forEach(circle);
   // solid quarter bands, drawn last, over the grooves
-  REC_SOLID_AT.forEach((a0) => {
-    const [ri, ro] = REC_SOLID, a1 = a0 + Math.PI / 2;
+  REC_SOLIDS.forEach(([ri, ro, a0]) => {
+    const a1 = a0 + Math.PI / 2;
     add("path", { d: `M ${p(ro, a0)} A ${ro} ${ro} 0 0 1 ${p(ro, a1)} L ${p(ri, a1)} A ${ri} ${ri} 0 0 0 ${p(ri, a0)} Z`, fill: "currentColor" });
   });
 }
@@ -1040,19 +1068,18 @@ function fitStory() {
   if (!fluid) {
     const k = Math.min(sw / STORY_W, sh / STORY_H);
     set("--story-scale", k.toFixed(4));
-    const spare = sw - STORY_W * k;
-    set("--story-x", `${spare > 60 ? (spare / 2).toFixed(1) : 0}px`);
+    setCardGrid(set, sw, k, STORY_W);
     return;
   }
-  const pad = deckMobile.matches ? 16 : 24;
+  const pad = cardVar("--card-side");
   // the header sits above the sheet now, so the column runs the sheet's full width
   const sw2 = storySheet.clientWidth, left = pad, top = pad;
   const colW = sw2 - left - pad;
   set("--story-pad", `${pad}px`);
   set("--col-left", `${left}px`);
   set("--col-top", `${top}px`);
-  // the design's measure: about 440px of text at 22px; never above 22px or below 16px
-  set("--story-font", `${Math.max(16, Math.min(22, (colW * 22) / 448)).toFixed(1)}px`);
+  // the design's measure: 536px of text at 22px; never above 22px or below 16px
+  set("--story-font", `${Math.max(16, Math.min(22, (colW * 22) / 536)).toFixed(1)}px`);
 }
 
 const LANDINGS = {
@@ -1262,7 +1289,7 @@ function playPack(pack) {
   const render = () => {
     pack.style.setProperty("--out", out.toFixed(4));
     reel.style.rotate = `${(angle + out * PACK_ROLL).toFixed(2)}deg`;
-    box.style.rotate = `${(out * PACK_TILT).toFixed(2)}deg`;
+    box.style.setProperty("--lean", `${(out * PACK_TILT).toFixed(2)}deg`);
   };
   const tick = (now) => {
     const dt = last ? Math.min(0.033, (now - last) / 1000) : 1 / 60;
@@ -1334,3 +1361,108 @@ function playPack(pack) {
 }
 
 playPack(document.querySelector("[data-pack-play]"));
+
+// ---------- Thanks for scrolling: every object reacts to the mouse ----------
+// The childhood photo, both boxes and the reel lie loose on the desk. They drift with the
+// mouse, the ones on top furthest, so the pile has depth. The one it points at also lifts
+// and, except for the reel (which spins), tips towards it. On touch screens a tap lifts
+// the object for a moment. Nothing moves with reduced motion.
+// What the mouse points at is worked out from where the objects rest, not where they have
+// moved to, so an object can't slip out from under it and flicker.
+
+const KEEP_SPRING = 90, KEEP_DAMPING = 13; // a little bounce
+const KEEP_LIFT = 0.05; // how much bigger the lifted object gets
+const KEEP_TIP = 5; // degrees it tips, with the mouse at its side
+const KEEP_TAP_MS = 700; // how long a tap lifts it
+const KEEPSAKES = [ // top first; drift in design pixels; tip: how much of KEEP_TIP it uses
+  { sel: ".tale__reel", drift: 16, tip: 0, round: true },
+  { sel: ".tale__box", drift: 9, tip: 0.5 },
+  { sel: ".tale__photo--childhood", drift: 12, tip: 1 },
+  { sel: ".tale__photo--orwo", drift: 14, tip: 1 },
+];
+
+function moveKeepsakes(section) {
+  const scene = section.querySelector(".tale__scene");
+  const items = KEEPSAKES.map((k) => ({ ...k, el: section.querySelector(k.sel), s: [0, 0, 0, 0], v: [0, 0, 0, 0] })); // x, y, tip, lift
+  const reel = items[0].el;
+  let at = null, tapped = null, tapTimer = 0, raf = 0, last = 0; // at: the mouse, on screen
+
+  // each object's centre and size at rest, on screen
+  const rest = (item, box) => {
+    let x = box.left + item.el.offsetLeft, y = box.top + item.el.offsetTop;
+    if (item.el.offsetParent !== scene) { x += item.el.offsetParent.offsetLeft; y += item.el.offsetParent.offsetTop; }
+    return { x, y, w: item.el.offsetWidth / 2, h: item.el.offsetHeight / 2 };
+  };
+  // where a point is on an object: 0 in the middle, ±1 at its edges; null when it misses
+  const on = (item, p, r) => {
+    const turn = -(parseFloat(getComputedStyle(item.el).getPropertyValue("--turn")) || 0) * (Math.PI / 180);
+    const dx = p.x - r.x, dy = p.y - r.y;
+    const x = (dx * Math.cos(turn) - dy * Math.sin(turn)) / r.w, y = (dx * Math.sin(turn) + dy * Math.cos(turn)) / r.h;
+    return (item.round ? Math.hypot(x, y) : Math.max(Math.abs(x), Math.abs(y))) <= 1 ? { x, y } : null;
+  };
+  const pick = (p) => {
+    const box = scene.getBoundingClientRect();
+    for (const item of items) {
+      const spot = on(item, p, rest(item, box));
+      if (spot) return { item, spot };
+    }
+    return null;
+  };
+
+  const tick = (now) => {
+    const dt = last ? Math.min(0.033, (now - last) / 1000) : 1 / 60;
+    last = now;
+    const still = reel.classList.contains("is-held"); // nothing shifts under a hand on the reel
+    const top = at && !still ? pick(at) : null;
+    const unit = parseFloat(getComputedStyle(scene).width) / (talePortrait.matches ? 390 : 1440); // one design pixel
+    let nx = 0, ny = 0;
+    if (at && !still) {
+      // the mouse, from the middle of the pile: ±1 half a screen away
+      const box = scene.getBoundingClientRect(), all = items.map((item) => rest(item, box));
+      const mid = (k) => all.reduce((sum, r) => sum + r[k], 0) / all.length;
+      const clamp = (n) => Math.max(-1, Math.min(1, n));
+      nx = clamp((at.x - mid("x")) / (window.innerWidth / 2));
+      ny = clamp((at.y - mid("y")) / (window.innerHeight / 2));
+    }
+    let moving = false;
+    for (const item of items) {
+      const lifted = top?.item === item || tapped === item;
+      const want = [nx * item.drift * unit, ny * item.drift * unit, top?.item === item ? top.spot.x * KEEP_TIP * item.tip : 0, lifted ? 1 : 0];
+      for (let i = 0; i < 4; i++) {
+        item.v[i] += (KEEP_SPRING * (want[i] - item.s[i]) - KEEP_DAMPING * item.v[i]) * dt;
+        item.s[i] += item.v[i] * dt;
+        if (Math.abs(want[i] - item.s[i]) > 0.005 || Math.abs(item.v[i]) > 0.02) moving = true;
+        else { item.s[i] = want[i]; item.v[i] = 0; }
+      }
+      const [x, y, tip, lift] = item.s, style = item.el.style;
+      style.setProperty("--dx", `${x.toFixed(2)}px`);
+      style.setProperty("--dy", `${y.toFixed(2)}px`);
+      style.setProperty("--tip", `${tip.toFixed(2)}deg`);
+      style.scale = (1 + lift * KEEP_LIFT).toFixed(4);
+    }
+    raf = moving ? requestAnimationFrame(tick) : 0;
+  };
+  const wake = () => {
+    if (raf || reducedMotion.matches) return;
+    last = 0;
+    raf = requestAnimationFrame(tick);
+  };
+
+  section.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    at = { x: e.clientX, y: e.clientY };
+    wake();
+  });
+  section.addEventListener("pointerleave", () => { at = null; wake(); });
+  section.addEventListener("pointerup", (e) => {
+    if (e.pointerType !== "mouse") {
+      tapped = pick({ x: e.clientX, y: e.clientY })?.item ?? null;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapped = null; wake(); }, KEEP_TAP_MS);
+    }
+    wake(); // also when the reel is let go
+  });
+}
+
+const talePortrait = window.matchMedia("(max-aspect-ratio: 1/1), (max-width: 700px)"); // the ending's other layout
+moveKeepsakes(document.querySelector("[data-keepsakes]"));

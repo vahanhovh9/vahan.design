@@ -70,9 +70,17 @@
      everything: the lit bends are at the top and left, the right and bottom sides fall
      away into shade, and shadows fall down and to the right.
      --roll scales the bends and the sides together; the sides show this much: */
-  --card-top: 48px; /* every card: edge to top rule */
-  --card-side: 40px;
-  --card-bottom: 40px;
+  /* ---- Card grid ----
+     From Figma: every card after the hero has 56px margins and 12 columns with 36px
+     gutters. At 1311px a column is 66.9px, and the columns start at 56, 159, 262, 365 …
+     Titles start on column 1 and body text on column 2. The Articles list runs over
+     columns 3–10, My story's photo over 8–12, and an open case is split 8 + 4.
+     Work and Articles use --card-step, the two scaled cards use --step (below). */
+  --card-top: 56px; /* edge to top rule */
+  --card-side: 56px;
+  --card-bottom: 56px;
+  --card-gutter: 36px;
+  --card-step: calc((100% + var(--card-gutter)) / 12); /* a column and its gutter (of the box it is used in) */
   --roll: 1;
   --side-x: calc(14px * var(--roll));
   --side-y: calc(16px * var(--roll));
@@ -163,7 +171,7 @@ body {
    keeps its colour in shade, so these are shades of the ink, not a grey wash */
 .box--hero {
   --lit: #a1ff82; --face: #a1ff82; --dim: #a1ff82; /* the brand green, undimmed */
-  --grain: 0.28; --glint: 0;
+  --grain: 0.8; --glint: 0.5; /* more than the others: bright green hides it */
 }
 
 .box--intro,
@@ -249,6 +257,26 @@ body {
   width: calc(54.5% + var(--side-x));
   height: calc(669px + var(--side-y));
   background: url("/assets/stripes.svg") 0 0 / max(803px, 113%) 100% no-repeat;
+}
+
+/* 15 years: the black band behind its first paragraph, printed on the board from its left
+   edge. The grain, wear and bends lie on top of it. main.js fits it to the text. */
+.box__band {
+  left: 0;
+  top: var(--band-top, 0px);
+  width: var(--band-width, 0px);
+  height: var(--band-height, 0px);
+  background: #050505;
+}
+
+/* The board's grain is shade, which can't show on black, so here the tops of the same
+   grain catch the light. Its tiles line up with the board's. */
+.box__band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/assets/box/grain-lit.png") 0 calc(-1 * var(--band-top, 0px)) / 320px;
+  opacity: 0.5;
 }
 
 .box__grain {
@@ -693,10 +721,30 @@ body {
 
 .card-title {
   margin: 0;
-  font-size: 58px;
+  font-size: 54px;
   font-weight: var(--title-weight);
   letter-spacing: var(--title-spacing);
   line-height: 64px;
+}
+
+/* the rule at the top of a card, 21px above its title */
+.card-rule {
+  height: 4px;
+  margin: 0 0 21px;
+  border: 0;
+  background: var(--color-ink);
+}
+
+.card-rule--light {
+  background: var(--rule-on-dark-strong);
+}
+
+/* 15 years and My story are drawn at their design size and scaled to fit; main.js sets
+   their width (--w), margin (--m) and gutter (--g) in their own pixels */
+.about__content,
+.story__content {
+  --col: calc((var(--w, 1311px) - 2 * var(--m, 56px) - 11 * var(--g, 36px)) / 12);
+  --step: calc(var(--col) + var(--g, 36px)); /* a column and its gutter */
 }
 
 /* ---------- Content ---------- */
@@ -927,46 +975,38 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 1311px;
-  height: 880px;
+  width: var(--w, 1311px);
+  height: 888px;
   transform-origin: 0 0;
-  transform: translateX(var(--about-x, 0px)) scale(var(--about-scale, 1));
+  transform: scale(var(--about-scale, 1));
   color: #fff;
 }
 
 .about__block {
   position: absolute;
-  top: 48px;
-  left: 40px; /* same content edge and margins as the hero */
-  width: 1231px;
-  height: 801px; /* bottom rule 849px down the sheet */
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  top: 56px;
+  left: var(--m, 56px);
+  width: calc(var(--w, 1311px) - 2 * var(--m, 56px));
+  height: 776px; /* bottom rule 56px from the edge */
   border-bottom: 0.5px solid var(--rule-on-dark);
 }
 
 .about__rule {
-  flex: none;
   width: 100%;
-  height: 5px;
+  height: 4px;
   margin: 0;
   border: 0;
   background: var(--rule-on-dark-strong);
 }
 
-/* the first paragraph in a green box under the rule, the second in a middle column below
-   it, with the handwriting on its left and the graph on its right */
+/* the first paragraph on a black band, the second below it from column 2, with the graph
+   on the right. The band is printed on the box (.box__band): it runs from the card's edge
+   and fits the text, with the card's margin on both sides. At 1311px it ends with column 6. */
 .about__text {
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 22px;
-  font-size: 40px;
-  font-weight: var(--title-weight);
+  font-size: 36px;
+  font-weight: 700;
   letter-spacing: var(--title-spacing);
-  line-height: 1.4; /* 56px at 40px */
+  line-height: 56px;
 }
 
 .about__text p {
@@ -974,16 +1014,22 @@ body {
 }
 
 .about__lead {
+  position: absolute;
+  top: 43px; /* 99px down the card */
+  left: calc(-1 * var(--m, 56px));
   box-sizing: border-box;
-  width: 540px; /* 515px in Figma; Satoshi is wider, and needs this for the same 5 lines */
-  padding: 12px 20px;
-  background: #8efd69;
-  color: #1a1a1a;
+  width: calc(2 * var(--m, 56px) + 525.5px); /* 540px of text in Figma; Satoshi is narrower */
+  padding: 32px var(--m, 56px);
 }
 
 .about__lead + p {
-  width: 478px;
-  margin-left: 325px;
+  position: absolute;
+  top: 387px; /* 443px down the card */
+  left: var(--step);
+  width: 515px; /* 556px in Figma; Satoshi is narrower here, and needs this for the same line breaks */
+  color: #a9a9a9;
+  font-size: 28px;
+  line-height: 46px;
 }
 
 .about__text em {
@@ -991,19 +1037,15 @@ body {
   font-style: normal;
 }
 
-.about__text .about__years {
-  color: inherit;
-}
-
 .nowrap {
   white-space: nowrap;
 }
 
 /* Reel graph: drawn left → right in the SVG, turned upright so the bold reel is at the
-   bottom (left 971, top 106, 300 × 675 in the card) */
+   bottom (300 × 675, 106px down the card, its right edge on the margin) */
 .reel-graph {
   position: absolute;
-  left: 783.5px;
+  left: calc(var(--w, 1311px) - var(--m, 56px) - 487.5px);
   top: 293.5px;
   width: 675px;
   height: 300px;
@@ -1028,34 +1070,36 @@ body {
   top: var(--col-top);
   width: var(--col-width);
   height: auto;
-  gap: calc(var(--about-font) * 0.48);
-  padding-bottom: calc(var(--about-font) * 0.48);
-}
-
-.is-fluid .about__rule {
-  height: max(3px, calc(var(--about-font) * 0.09));
+  padding-bottom: calc(var(--about-font) * 0.7);
 }
 
 .is-fluid .about__text {
-  gap: 0.55em;
-  width: auto;
-  max-width: 14em;
   font-size: var(--about-font);
-  line-height: 1.25;
+  line-height: 1.4;
 }
 
-.is-fluid .about__lead {
-  width: 100%;
-  padding: 0.4em 0.5em;
+.is-fluid .about__lead,
+.is-fluid .about__lead + p {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: auto;
 }
 
 .is-fluid .about__break {
   display: none;
 }
 
+/* still from the card's edge */
+.is-fluid .about__lead {
+  margin: calc(var(--about-font) * 0.7) 0 0 calc(-1 * var(--col-left));
+  padding: 0.7em var(--col-left);
+}
+
 .is-fluid .about__lead + p {
-  width: auto;
-  margin-left: 0;
+  margin-top: calc(var(--about-font) * 0.8);
+  font-size: max(15px, calc(var(--about-font) * 0.778));
+  line-height: 1.5;
 }
 
 /* the graph lies flat under the text (bold particle on the right) or stands beside it */
@@ -1084,40 +1128,33 @@ body {
   color: #fff;
 }
 
-.work__rule,
-.articles__rule {
-  height: 5px;
-  margin: 0 0 16px;
-  border: 0;
-  background: var(--color-ink);
-}
-
-.work__rule {
-  height: 2px;
-  background: var(--rule-on-dark-strong);
-}
-
 .work__list {
-  margin: 16px 0 0;
+  margin: 48px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .case {
   display: grid;
-  grid-template-columns: 0fr 342fr; /* closed: the text has the whole row */
+  grid-template-columns: 0% minmax(0, 1fr); /* closed: the text has the whole row */
   column-gap: 0;
   padding: 24px 0;
   border-bottom: 0.5px solid var(--rule-on-dark);
   transition: grid-template-columns 0.8s cubic-bezier(0.65, 0, 0.35, 1), column-gap 0.8s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+.case:first-child {
+  padding-top: 0;
+}
+
+/* open: the media on columns 1–8, the text on 9–12 */
 .case.is-open {
-  grid-template-columns: 600fr 342fr;
-  column-gap: 20px;
+  grid-template-columns: calc(8 * (100% + var(--card-gutter)) / 12 - var(--card-gutter)) minmax(0, 1fr);
+  column-gap: var(--card-gutter);
 }
 
 .case__media {
+  width: 100%; /* all 8 columns, even where the height is capped */
   min-width: 0;
   align-self: start;
   aspect-ratio: 5 / 4;
@@ -1147,6 +1184,29 @@ body {
   justify-content: space-between;
   min-width: 0;
   padding-bottom: 12px;
+  transition: padding-bottom 0.6s ease;
+}
+
+.case.is-open .case__body {
+  padding-bottom: 0; /* the pill ends with the media */
+}
+
+.case .case__meta,
+.case .case__title,
+.case .case__desc {
+  transition: margin-bottom 0.6s ease, color 0.4s ease;
+}
+
+.case.is-open .case__meta {
+  margin-bottom: 32px;
+}
+
+.case.is-open .case__title {
+  margin-bottom: 16px;
+}
+
+.case.is-open .case__desc {
+  color: #a9a9a9;
 }
 
 .case__intro {
@@ -1214,40 +1274,99 @@ body {
   line-height: 1.2;
 }
 
-/* results: only in the open case, at the foot of the text column */
-.case__results {
+/* results and the pill: only in the open case, at the foot of the text column */
+.case__more {
   max-height: 0;
   overflow: hidden;
   opacity: 0;
   transition: max-height 0.6s ease, opacity 0.4s ease;
 }
 
-.case.is-open .case__results {
-  max-height: 240px;
+.case.is-open .case__more {
+  max-height: 420px;
   opacity: 1;
   transition-delay: 0.25s;
 }
 
+.case__results {
+  margin-top: 24px;
+  border: 0.5px solid var(--rule-on-dark);
+}
+
 .case__results-title {
-  margin: 12px 0 4px;
-  font-size: 19px;
-  font-weight: var(--title-weight);
-  letter-spacing: var(--title-spacing);
-  line-height: 41px;
+  margin: 0;
+  padding: 12px 19px;
+  border-bottom: 0.5px solid var(--rule-on-dark);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* either a line of text … */
+.case__result {
+  margin: 0;
+  padding: 10px 19px;
+  font-size: 20px;
+  line-height: 29px;
+}
+
+/* … or three figures, with a rule between them */
+.case__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 10px 19px;
+  font-weight: 500;
+}
+
+.case__figures > div:not(:last-child) {
+  padding-right: 10px;
+  border-right: 0.5px solid var(--rule-on-dark);
+}
+
+.case__figures dt {
+  font-size: 16px;
+  line-height: 19px;
+}
+
+.case__figures dd {
+  margin: 10px 0 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  line-height: 35px;
+}
+
+/* not a link yet */
+.case__soon {
+  width: fit-content;
+  margin: clamp(24px, 7vh, 71px) 0 0 auto;
+  padding: 14px 18px 14px 20px;
+  border-radius: 60px;
+  background: #000;
+  white-space: nowrap;
+  color: #5e5e5e;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 25px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .case,
   .case__media,
-  .case__results {
+  .case__body,
+  .case .case__meta,
+  .case .case__title,
+  .case .case__desc,
+  .case__more {
     transition: none;
   }
 }
 
 /* ---------- About (white sheet) ----------
    Laid out like the 15 years sheet: the sheet fills the screen inside the black frame,
-   and the content is the Figma layout (1311 × 944) at its design pixels, scaled to fit
-   (main.js sets --story-scale) and centred when there is room to spare (--story-x).
+   and the content is the Figma layout (1311 × 888) at its design pixels, scaled to fit
+   (main.js sets --story-scale), with its columns on the card grid.
    Narrow or portrait screens get a single column instead (.is-fluid, below). */
 /* About never covers Work: it starts to come up once Work's bottom edge is 20% of the
    screen from the top (the 80vh gap), and Work keeps scrolling off ahead of it */
@@ -1296,68 +1415,75 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 1311px;
+  width: var(--w, 1311px);
   height: 888px;
   transform-origin: 0 0;
-  transform: translateX(var(--story-x, 0px)) scale(var(--story-scale, 1));
+  transform: scale(var(--story-scale, 1));
 }
 
 .story__grooves {
   position: absolute;
-  left: 346.4px; /* its centre line is the photo's left edge */
-  top: 36.3px;
-  width: 795.8px;
-  height: 795.8px;
+  left: calc(var(--m, 56px) + 7 * var(--step) - 407.5px); /* its centre line is the photo's left edge */
+  top: 31px;
+  width: 815px;
+  height: 815px;
   overflow: visible;
   color: var(--color-bg); /* the record is drawn in currentColor */
 }
 
 .story__rule {
   position: absolute;
-  left: 40px;
-  width: 1231px;
+  left: var(--m, 56px);
+  width: calc(var(--w, 1311px) - 2 * var(--m, 56px));
   margin: 0;
   border: 0;
   background: var(--color-ink);
 }
 
 .story__rule--top {
-  top: 48px;
-  height: 5px;
+  top: 56px;
+  height: 4px;
 }
 
-/* along the foot of the photo */
+/* along the foot of the photo, 56px from the card's edge */
 .story__rule--bottom {
-  top: 818px;
+  top: 832px;
   height: 0.5px;
 }
 
 .story__title {
   position: absolute;
-  left: 40px;
-  top: 69px;
+  left: var(--m, 56px);
+  top: 81px;
 }
 
+/* from column 2 */
 .story__text {
   position: absolute;
-  left: 262px;
-  top: 174px;
-  width: 440px; /* 433px in Figma, plus what Satoshi needs for the same line breaks */
+  left: calc(var(--m, 56px) + var(--step));
+  top: 193px;
+  width: 536px;
   font-size: 22px;
   font-weight: 500;
-  line-height: 38px;
+  letter-spacing: -0.02em;
+  line-height: 35px;
 }
 
 .story__text p {
   margin: 0;
 }
 
+.story__text p + p {
+  margin-top: 1.591em; /* a blank line */
+}
+
+/* columns 8–12, from the top of the text to the bottom rule */
 .story__portrait {
   position: absolute;
-  left: 742px;
-  top: 185px;
-  width: 529px;
-  height: 633px;
+  left: calc(var(--m, 56px) + 7 * var(--step));
+  top: 193px;
+  width: calc(5 * var(--step) - var(--g, 36px));
+  height: 639px;
 }
 
 /* grey print multiplied onto the sheet, so the record shows through its light areas */
@@ -1444,9 +1570,9 @@ body {
   left: auto;
   top: auto;
   width: auto;
-  max-width: 20.4em; /* same measure as the design (448px at 22px) */
+  max-width: 24.4em; /* same measure as the design (536px at 22px) */
   font-size: var(--story-font, 20px);
-  line-height: 1.727; /* 38px at 22px */
+  line-height: 1.591; /* 35px at 22px */
 }
 
 .is-fluid .story__portrait {
@@ -1484,15 +1610,23 @@ body {
   margin-top: 0;
 }
 
-/* the list and the button start a column in (211px), as long as there is room for the
-   handwriting on the right */
+/* the count, the list and the button start on column 3, and the list ends on column 10 */
 .articles {
-  --indent: clamp(0px, 100vw - var(--frame-left) - var(--frame-side) - 2 * var(--card-side) - 1020px, 211px);
+  --indent: calc(2 * var(--card-step));
+}
+
+.articles__heading {
+  position: relative;
+}
+
+.articles__count {
+  position: absolute;
+  left: var(--indent);
 }
 
 .articles__list {
-  max-width: 753px;
-  margin: 47px 0 0 var(--indent);
+  width: calc(8 * var(--card-step) - var(--card-gutter));
+  margin: 48px 0 0 var(--indent);
   padding: 0;
   border-bottom: 0.5px solid #3e3e3e;
   list-style: none;
@@ -1553,7 +1687,7 @@ body {
   color: #ffff5a;
 }
 
-/* ---------- Thank you ----------
+/* ---------- Thanks for scrolling ----------
    One screen, drawn on Figma's 1440 × 1024 frame: --u is one design pixel, fitted
    to the screen. The box and the reel are placed by their centre (--x, --y). */
 .tale {
@@ -1574,17 +1708,43 @@ body {
   height: calc(1024 * var(--u));
 }
 
+/* Everything in the picture drifts with the mouse, and what it points at lifts and tips
+   towards it. main.js sets the drift (--dx, --dy), the tip (--tip) and the lift (scale). */
+.tale__photo,
+.tale__box,
+.tale__reel {
+  --dx: 0px;
+  --dy: 0px;
+  --tip: 0deg;
+}
+
+/* two keepsakes behind the box and the reel, placed by their centre */
+.tale__photo {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  height: auto;
+  max-width: none;
+  translate: calc(-50% + var(--dx)) calc(-50% + var(--dy));
+  rotate: calc(var(--turn) + var(--tip));
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tale__photo--childhood { --x: 833.1; --y: 325.6; --turn: -23.6deg; width: calc(166 * var(--u)); }
+.tale__photo--orwo { --x: 1201.6; --y: 548.5; --turn: 16.89deg; width: calc(248.4 * var(--u)); }
+
 /* the box and the reel, at rest; main.js rolls the reel out (--out: 0 … 1) and spins it */
 .tale__pack {
-  --left: 756;
-  --top: 301;
+  --left: 727;
+  --top: 242;
   --roll: 28; /* how far the reel rolls out */
   --out: 0;
   position: absolute;
   left: calc(var(--left) * var(--u));
   top: calc(var(--top) * var(--u));
-  width: calc(477 * var(--u));
-  height: calc(358 * var(--u));
+  width: calc(497 * var(--u));
+  height: calc(424 * var(--u));
 }
 
 /* keeps the pointer over the pack when the reel rolls out from under it */
@@ -1601,25 +1761,26 @@ body {
   top: calc((var(--y) - var(--top)) * var(--u));
   height: auto;
   max-width: none;
-  translate: -50% -50%;
+  translate: calc(-50% + var(--dx)) calc(-50% + var(--dy));
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
 .tale__box {
-  --x: 1090;
-  --y: 444;
+  --x: 1081;
+  --y: 385;
   width: calc(286 * var(--u));
+  rotate: calc(var(--lean, 0deg) + var(--tip)); /* --lean: as the reel rolls out (main.js) */
   transform-origin: 100% 100%;
 }
 
 .tale__reel {
-  --x: 903;
-  --y: 512;
+  --x: 874;
+  --y: 519;
   width: calc(294 * var(--u));
   border-radius: 50%;
-  translate: calc(-50% - var(--out) * var(--roll) * var(--u)) -50%;
+  translate: calc(-50% - var(--out) * var(--roll) * var(--u) + var(--dx)) calc(-50% + var(--dy));
   cursor: grab;
   touch-action: pan-y; /* swiping up or down still scrolls the page */
 }
@@ -1628,28 +1789,32 @@ body {
   cursor: grabbing;
 }
 
-/* centred on the box and the reel */
+/* from the cards' margin (column 1) */
 .tale__words {
   position: absolute;
-  left: calc(165 * var(--u));
-  top: calc(480 * var(--u));
+  left: calc(146 * var(--u));
+  top: calc(464 * var(--u));
   width: max(300px, 456 * var(--u));
   translate: 0 -50%;
 }
 
 .tale__title {
   margin: 0;
-  font-size: max(30px, 48 * var(--u));
-  font-weight: var(--title-weight);
+  font-size: max(24px, 36 * var(--u));
+  font-weight: 700;
   letter-spacing: var(--title-spacing);
-  line-height: 1.167; /* 56px at 48px */
+  line-height: 1.556; /* 56px at 36px */
 }
 
 .tale__text {
   margin: calc(30 * var(--u)) 0 0;
   font-size: max(16px, 20 * var(--u));
   font-weight: 400;
-  line-height: 1.2;
+  line-height: 1.45; /* 29px at 20px */
+}
+
+.tale__text + .tale__text {
+  margin-top: 1.45em; /* a blank line */
 }
 
 /* ---------- The end ---------- */
@@ -1710,12 +1875,14 @@ body {
   white-space: nowrap;
 }
 
+/* ink:start */
 /* ---------- Handwriting ----------
-   Pen marks from Vahan's own sheet, as placed in Figma (assets/notes/, saved at 2x).
-   Marks about a word hang off that word in ems, so they follow it in any font. The rest
-   hang off the nearest thing in the layout; the ones that run off the lid are cut at its
-   edge, so they hang off that edge. */
-.note {
+   Vahan's pen marks, cut one by one from the handwriting layers in Figma (assets/ink/, at
+   2x). Each mark sits inside, or next to, the thing it is about, in that thing's unit: ems
+   on words (marks over a word stretch with it), percent on the photo and the icons, design
+   pixels on the cards and the last screen. So each stays with its object at every size.
+   Generated from Figma's positions; the word ones measured against Satoshi. */
+.ink {
   position: absolute;
   display: block;
   height: auto;
@@ -1724,106 +1891,445 @@ body {
   user-select: none;
 }
 
+.ink-at,
+.social li,
+.case__meta {
+  position: relative;
+}
+
+.ink-at {
+  white-space: nowrap;
+}
+
 /* Hero: --n is one design pixel */
 .page {
   --n: min(1px * var(--vscale), 100vw / 1440);
 }
 
-.note--circle {
-  left: 0.06em;
-  top: 0.353em;
-  width: 3.36em;
+.ink--hero-hey {
+  left: -1.0066em;
+  top: -0.2607em;
+  width: 3.144em;
 }
 
-.note--welcome {
-  top: calc(var(--grid-top) + 2 * var(--row-pitch) + var(--row-height) * 0.1972 + 65 * var(--n));
-  left: calc(var(--grid-left) + 5 * var(--track) - 11.67px - 303.6 * var(--n)); /* beside the bio */
-  width: calc(259.5 * var(--n));
+.ink--hero-builder {
+  left: 9.8379em;
+  top: -0.108em;
+  width: 2.5209em;
 }
 
-.note--arrow {
-  top: calc(var(--grid-top) + 4 * var(--row-pitch) + var(--row-height) * 0.0349 - 37px); /* over the CV button */
-  left: calc(var(--content-left) + 26px);
-  width: 81px;
+.ink--hero-growth {
+  left: -0.7615em;
+  top: -0.349em;
+  width: 7.0146em;
 }
 
-.note--1989 {
-  top: calc(var(--grid-top) + 2 * var(--row-pitch) + var(--row-height) * 0.5007 - 33 * var(--n)); /* by the photo's corner */
-  right: var(--frame-side);
-  width: calc(86 * var(--n));
+.ink--years-saas {
+  left: 0.0273em;
+  top: 1.4093em;
+  width: 3.8608em;
 }
 
-.note--number {
-  right: calc(-60.5 * var(--n));
-  bottom: calc(28 * var(--n));
-  width: calc(177.5 * var(--n));
+.ink--years-ai {
+  left: -0.8255em;
+  top: 0.7138em;
+  width: 4.5136em;
 }
 
-.note--box {
-  right: calc(var(--frame-side) + 114.5 * var(--n));
-  bottom: var(--frame-bottom);
-  width: calc(166.5 * var(--n));
+.ink--years-driven {
+  left: -1.0882em;
+  top: 0.9513em;
+  width: 2.8747em;
 }
 
-/* 15 years: drawn under the words */
-.about__years {
-  position: relative;
-  white-space: nowrap;
+.ink--years-wow {
+  left: 2.9782em;
+  top: -0.3036em;
+  width: 2.5357em;
 }
 
-.note--underline {
-  left: 5%;
-  top: 0.98em;
-  width: 98%;
+.ink--years-dash {
+  left: -1.6964em;
+  top: 0.0893em;
+  width: 1.4286em;
 }
 
-.note--love {
+.ink--work-superb {
+  left: 3.0057em;
+  top: 0.1944em;
+  width: 3.0648em;
+}
+
+.ink--story-dots {
+  left: 0.1424em;
+  top: 0.5825em;
+  width: 2.4915em;
+}
+
+.ink--story-codesignal {
+  left: -0.0187em;
+  top: 0.5998em;
+  width: 3.3125em;
+}
+
+.ink--story-perkbox {
+  left: -0.6159em;
+  top: 1em;
+  width: 4.817em;
+}
+
+.ink--story-modelence {
+  left: 0em;
+  top: 0.9565em;
+  width: 4.2155em;
+}
+
+.ink--end-boxes {
+  left: -0.0252em;
+  top: -0.3054em;
+  width: 7.6665em;
+}
+
+.ink--end-child {
+  left: -0.5955em;
+  top: -0.3374em;
+  width: 2.5809em;
+}
+
+.ink--end-arrow {
+  left: 2.328em;
+  top: -5.475em;
+  width: 21.35em;
+}
+
+.ink--end-design {
+  left: 0.456em;
+  top: 0.4785em;
+  width: 2.9628em;
+}
+
+.ink--end-truly {
+  left: -0.4682em;
+  top: 1.1183em;
+  width: 9.3258em;
+}
+
+.ink--end-smile {
+  left: 1.557em;
+  top: 0.4em;
+  width: 2.525em;
+}
+
+/* Hero: beside the bio */
+.ink--hero-welcome {
+  left: calc(-314.5 * var(--n));
+  top: calc(-38.5 * var(--n));
+  width: calc(231 * var(--n));
+}
+
+/* on the photo (the ones past its edge are cut at the card's) */
+.ink--hero-smile-big {
+  left: 14.837%;
+  top: 3.919%;
+  width: 22.7%;
+}
+
+.ink--hero-smile-small {
+  left: 21.81%;
+  top: 30.405%;
+  width: 12.315%;
+}
+
+.ink--hero-date-old {
+  left: 99.036%;
+  top: 5.878%;
+  width: 27.077%;
+}
+
+.ink--hero-date {
+  left: 118.843%;
+  top: 10.135%;
+  width: 7.567%;
+}
+
+.ink--hero-email {
+  left: 91.84%;
+  top: 86.757%;
+  width: 34.57%;
+}
+
+/* under each icon */
+.page .social .ink--hero-github {
+  left: -38.1%;
+  top: 81.71%;
+  width: 222.62%;
+  height: auto;
+}
+
+.page .social .ink--hero-linkedin {
+  left: 34.52%;
+  top: 102.38%;
+  width: 213.1%;
+  height: auto;
+}
+
+.page .social .ink--hero-medium {
+  left: 111.7%;
+  top: 71.28%;
+  width: 244.68%;
+  height: auto;
+}
+
+/* 15 years: across the end of the black band, and under it */
+.ink--years-love {
+  left: calc(100% - 171px);
+  top: 62px;
+  width: 398px;
+}
+
+.ink--years-blah {
+  left: 173px;
+  top: calc(100% - 27.5px);
+  width: 245.5px;
+}
+
+/* by the reel graph (150px left of where Figma has them) */
+.ink--years-vahan {
+  left: calc(var(--w, 1311px) - var(--m, 56px) - 300px + -288px);
+  top: 282px;
+  width: 194.5px;
+}
+
+.ink--years-email {
+  left: calc(var(--w, 1311px) - var(--m, 56px) - 300px + -255px);
+  top: 393px;
+  width: 205.5px;
+}
+
+.ink--years-scroll {
+  left: calc(var(--w, 1311px) - var(--m, 56px) - 300px + -251px);
+  top: 571.5px;
+  width: 197.5px;
+}
+
+/* My story: over the photo's corner, and under the text */
+.ink--story-faces {
+  right: 161px;
+  top: -98px;
+  width: 154px;
+}
+
+.ink--story-more {
+  left: 97.5px;
+  top: calc(100% + 2px);
+  width: 390px;
+}
+
+/* Articles: the count, written by hand after the title */
+.ink--art-count {
   left: 16px;
-  top: 496px;
-  width: 300px;
+  top: 7.5px;
+  width: 109.5px;
 }
 
-.note--more {
-  left: 51.0px;
-  top: 628.0px;
-  width: 273.5px;
+.ink--art-have {
+  left: 147.5px;
+  top: 4px;
+  width: 114px;
 }
 
-.note--medium {
-  top: 574px;
-  right: var(--frame-side);
-  width: 206px;
+.ink--art-more {
+  left: 277.5px;
+  top: 33.5px;
+  width: 222px;
 }
 
-/* Narrow or portrait layouts: 15 years has no free column for its note; My story's comes
-   after the text; Articles' moves down beside the button */
-.is-fluid .note--love {
+/* beside the first and second publication */
+.ink--art-publication {
+  left: -256.5px;
+  top: 10px;
+  width: 132.5px;
+}
+
+.ink--art-tick {
+  left: 65.5px;
+  top: -16.5px;
+  width: 13px;
+}
+
+/* along the card's right edge */
+.ink--art-juniors {
+  right: calc(var(--frame-side) + -1px);
+  top: 77.5px;
+  width: 62px;
+}
+
+.ink--art-medium {
+  right: calc(var(--frame-side) + 33.5px);
+  top: 543.5px;
+  width: 215px;
+}
+
+.ink--art-arrow {
+  right: calc(var(--frame-side) + 157px);
+  top: 819.5px;
+  width: 191px;
+}
+
+/* Thanks for scrolling: by each object (which sit at these design pixels) */
+.ink--end-childhood {
+  left: calc(819.5 * var(--u));
+  top: calc(181 * var(--u));
+  width: calc(219.5 * var(--u));
+}
+
+.ink--end-box {
+  left: calc(1117 * var(--u));
+  top: calc(184 * var(--u));
+  width: calc(214.5 * var(--u));
+}
+
+.ink--end-reel {
+  left: calc(829.5 * var(--u));
+  top: calc(616.5 * var(--u));
+  width: calc(210.5 * var(--u));
+}
+
+.ink--end-orwo {
+  left: calc(1061.5 * var(--u));
+  top: calc(660.5 * var(--u));
+  width: calc(181 * var(--u));
+}
+
+.ink--end-scroll {
+  left: calc(491 * var(--u));
+  top: calc(791.5 * var(--u));
+  width: calc(423.5 * var(--u));
+}
+
+/* Narrow or portrait layouts: the long notes have no room beside their object */
+.is-fluid .ink--years-love,
+.is-fluid .ink--years-blah,
+.is-fluid .ink--years-vahan,
+.is-fluid .ink--years-email,
+.is-fluid .ink--years-scroll,
+.is-fluid .ink--years-wow {
   display: none;
 }
 
-.is-fluid .note--more {
+.is-fluid .story__text .ink--story-more {
   position: relative;
   left: auto;
   top: auto;
-  width: min(60%, 230px);
+  width: min(70%, 300px);
+  margin-top: 0.5em;
 }
+
+.is-fluid .ink--story-faces {
+  width: 110px;
+  top: -70px;
+  right: 12px;
+}
+
+/* the note left of the list needs the room it has at 1440 */
+@media (max-width: 1365px) {
+  .ink--art-publication {
+    display: none;
+  }
+}
+
+@media (max-width: 1229px) {
+  .ink--art-publication,
+  .ink--art-juniors,
+  .ink--art-arrow {
+    display: none;
+  }
+
+  /* the count follows the title */
+  .articles__count {
+    display: inline-block;
+    position: relative;
+    width: 0;
+    height: 1em;
+    margin-left: 0.3em;
+    vertical-align: top;
+  }
+
+  .ink--art-count { left: 0; }
+  .ink--art-have { left: 132px; }
+  .ink--art-more { left: 258px; }
+
+  .ink--art-medium {
+    top: auto;
+    bottom: 12px;
+    right: calc(var(--frame-side) + 8px);
+    width: 120px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .ink--hero-welcome,
+  .ink--hero-date-old,
+  .ink--hero-date {
+    display: none;
+  }
+
+  .ink--art-have,
+  .ink--art-more {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ink--hero-email {
+    display: none;
+  }
+
+  .ink--art-count {
+    width: 70px;
+    top: -6px;
+  }
+}
+
+/* The last screen in portrait: the objects move and shrink, so their notes go; the
+   last line stays under the pile */
+@media (max-aspect-ratio: 1/1), (max-width: 700px) {
+  .ink--end-childhood,
+  .ink--end-box,
+  .ink--end-reel,
+  .ink--end-orwo,
+  .ink--end-arrow {
+    display: none;
+  }
+
+  .ink--end-scroll {
+    left: calc(40 * var(--u));
+    top: calc(730 * var(--u));
+    width: calc(300 * var(--u));
+  }
+}
+/* ink:end */
 
 .is-fluid .story__portrait { order: 1; }
 .is-fluid .story__rule--bottom { order: 2; }
 
 @media (max-width: 1229px) {
+  /* Articles: no room to start on column 3 beside the note */
+  .articles {
+    --indent: 0px;
+  }
+
+  .articles__list {
+    width: min(100%, 753px);
+  }
+
+
   .page .social {
     gap: 16px; /* clear of the photo */
   }
 
   .articles__cta {
     margin-bottom: 80px;
-  }
-
-  .note--medium {
-    top: auto;
-    bottom: 12px;
-    width: 116px;
   }
 }
 
@@ -1845,30 +2351,6 @@ body {
     width: 26px;
     height: auto;
   }
-
-  .note--arrow {
-    display: none;
-  }
-}
-
-/* Thank you: under the box */
-.tale__note {
-  left: calc(1046.43 * var(--u));
-  top: calc(647.74 * var(--u));
-  width: calc(169.5 * var(--u));
-}
-
-/* The end: one over the bottom reel, one in the corner */
-.note--scroll {
-  left: 69px;
-  bottom: 118px;
-  width: 63.5px;
-}
-
-.note--footers {
-  right: 71px;
-  bottom: 14px;
-  width: 207px;
 }
 
 @media (max-width: 1000px) {
@@ -1880,12 +2362,6 @@ body {
   .outro__foot span:last-child {
     position: static;
     translate: none;
-  }
-
-  .note--footers {
-    right: 40px;
-    bottom: 76px;
-    width: 160px;
   }
 }
 
@@ -1904,35 +2380,58 @@ body {
 
   .tale__words {
     left: calc(24 * var(--u));
-    top: calc(190 * var(--u));
+    top: calc(108 * var(--u));
     width: calc(342 * var(--u));
     translate: none;
   }
 
   .tale__title {
-    font-size: calc(34 * var(--u));
+    font-size: calc(28 * var(--u));
   }
 
   .tale__text {
-    margin-top: calc(16 * var(--u));
-    font-size: max(16px, 17 * var(--u));
+    margin-top: calc(12 * var(--u));
+    font-size: max(15px, 16 * var(--u));
   }
 
   .tale__pack {
-    --left: 51;
-    --top: 393;
-    --roll: 17;
-    width: calc(281 * var(--u));
-    height: calc(226 * var(--u));
+    --left: 28;
+    --top: 460;
+    --roll: 15;
+    width: calc(271 * var(--u));
+    height: calc(230 * var(--u));
   }
 
-  .tale__box { --x: 245; --y: 480; width: calc(173 * var(--u)); }
-  .tale__reel { --x: 140; --y: 530; width: calc(178 * var(--u)); }
+  .tale__box { --x: 221; --y: 538; width: calc(155 * var(--u)); }
+  .tale__reel { --x: 108; --y: 610; width: calc(160 * var(--u)); }
+  .tale__photo--childhood { --x: 86; --y: 505; width: calc(90 * var(--u)); }
+  .tale__photo--orwo { --x: 286; --y: 626; width: calc(135 * var(--u)); }
+}
 
-  .tale__note {
-    left: calc(232 * var(--u));
-    top: calc(610 * var(--u));
-    width: calc(110 * var(--u));
+/* Tablets: smaller margins, the same on every card */
+@media (max-width: 1000px) {
+  :root {
+    --card-top: 32px;
+    --card-side: 32px;
+    --card-bottom: 32px;
+    --card-gutter: 24px;
+  }
+
+  /* Work: one column; an open case shows its media above the text */
+  .case,
+  .case.is-open {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  .case__media {
+    max-height: 0;
+    transition: max-height 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.5s ease, margin 0.7s ease;
+  }
+
+  .case.is-open .case__media {
+    max-height: 80vw;
+    margin-bottom: 16px;
   }
 }
 
@@ -1941,11 +2440,11 @@ body {
    for the logo and menu, and the hero stacked in one column that fits one screen. */
 @media (max-width: 700px) {
   :root {
-    --frame-top: 46px; /* the deck lies across the top */
-    --frame-top-scrolled: 98px; /* and the header pill under it */
+    --frame-top: 46px; /* the deck lies across the top, on a black band */
+    --frame-top-scrolled: 58px; /* just under the band (the menu is at the bottom) */
     --frame-left: 16px;
     --frame-side: 16px;
-    --frame-bottom: 16px;
+    --frame-bottom: calc(76px + env(safe-area-inset-bottom)); /* clear of the menu bar */
     --card-top: 24px;
     --card-side: 16px;
     --card-bottom: 24px;
@@ -1953,20 +2452,35 @@ body {
     --wear-scale: 0.6;
   }
 
-  /* Tape deck: turned to lie across the top, half size (main.js lays it out along the
-     screen's width) */
+  /* Tape deck: turned to lie across the top, half size, on a black band that everything
+     scrolls under. The top reel is on the left and the picker along the band's foot
+     (main.js lays the deck out along the screen's width). */
   .deck {
     transform-origin: 0 0;
-    transform: translateX(100vw) rotate(90deg) scale(0.5);
+    transform: translateY(var(--frame-top)) rotate(-90deg) scale(0.5);
   }
 
-  /* Header pill: under the deck, the width of the screen (no CV: the card has its button) */
+  body::before {
+    content: "";
+    position: fixed;
+    z-index: 11;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--frame-top);
+    background: #000;
+    pointer-events: none;
+  }
+
+  /* Menu: a bar at the bottom of the screen, as in most phone apps, with the CV */
   .chrome {
-    top: 50px;
-    left: 10px;
-    right: 10px;
-    height: 44px;
-    padding: 0 6px 0 14px;
+    top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: max(10px, 50% - 240px); /* at most 480px wide, centred */
+    right: max(10px, 50% - 240px);
+    height: 52px;
+    gap: clamp(4px, 1.5vw, 8px);
+    padding: 0 6px 0 clamp(10px, 3.5vw, 14px);
     clip-path: circle(0px at 46px 50%);
   }
 
@@ -1974,18 +2488,32 @@ body {
     clip-path: circle(500px at 46px 50%);
   }
 
+  /* everything shares the width, down to the smallest phones */
   .logo {
-    width: 64px;
-    height: 20.2px;
+    flex: none;
+    width: clamp(46px, 15vw, 64px);
+    height: auto;
+    aspect-ratio: 98.948 / 31.299;
   }
 
   .nav__link {
-    padding: 5px 10px;
-    font-size: 15px;
+    padding: 6px clamp(4px, 2.2vw, 10px);
+    font-size: clamp(13px, 3.9vw, 15px);
+    white-space: nowrap;
+  }
+
+  .nav {
+    flex: 1;
+    min-width: 0;
+    justify-content: space-evenly;
+    margin-left: 0;
+    gap: 0;
   }
 
   .nav__cv {
-    display: none;
+    gap: 4px;
+    padding: 7px clamp(7px, 2.4vw, 10px);
+    font-size: clamp(13px, 3.6vw, 14px);
   }
 
   /* Hero menu: logo left, menu right, in one row at the top of the card */
@@ -2147,6 +2675,28 @@ body {
     line-height: 40px;
   }
 
+  .card-rule {
+    margin-bottom: 16px;
+  }
+
+  .work__list {
+    margin-top: 24px;
+  }
+
+  .case.is-open .case__meta {
+    margin-bottom: 16px;
+  }
+
+  .case.is-open .case__title {
+    margin-bottom: 8px;
+  }
+
+  .case__soon {
+    margin-top: 20px;
+    padding: 11px 16px;
+    font-size: 18px;
+  }
+
   .box__print {
     width: calc(70% + var(--side-x));
     height: calc(320px + var(--side-y));
@@ -2175,32 +2725,6 @@ body {
     margin-top: 16px;
   }
 
-  /* Handwriting: Welcome sits in the space after "and builder", the number stays on the
-     photo, and the hero's other marks have no room */
-  .page {
-    --n: 0.6px;
-  }
-
-  .note--welcome {
-    grid-area: head;
-    top: auto;
-    left: auto;
-    right: 0;
-    bottom: -2px;
-    width: 120px;
-  }
-
-  .note--number {
-    right: -8px;
-    bottom: 12px;
-  }
-
-  .note--arrow,
-  .note--1989,
-  .note--box {
-    display: none;
-  }
-
   .page .social {
     gap: 12px;
   }
@@ -2214,33 +2738,8 @@ body {
     font-size: 14px;
   }
 
-  .note--scroll {
-    left: 28px;
-    bottom: 76px;
-  }
-
-  .note--footers {
-    right: 20px;
-  }
-
   .social.outro__social img {
     width: 42px;
-  }
-
-  .case,
-  .case.is-open {
-    grid-template-columns: minmax(0, 1fr);
-    column-gap: 0;
-  }
-
-  .case__media {
-    max-height: 0;
-    transition: max-height 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.5s ease, margin 0.7s ease;
-  }
-
-  .case.is-open .case__media {
-    max-height: 80vw;
-    margin-bottom: 16px;
   }
 
   .case__title {
@@ -2257,7 +2756,7 @@ body {
     width: 100%;
   }
 
-  /* the deck lies across the top, over the header's band */
+  /* the deck lies across the top, over its band */
   .deck {
     z-index: 12;
   }
