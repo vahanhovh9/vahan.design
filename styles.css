@@ -43,11 +43,17 @@
   --frame-top-scrolled: 96px;
   --frame-bottom: 40px;
 
+  /* The height the hero, 15 years and My story are laid out for: the screen's, but on
+     screens under 720px tall (main.js: html.is-tall) 720px, and they scroll to show the
+     rest (--extra, how much is below the screen) instead of shrinking further */
+  --page-h: 100vh;
+  --extra: 0px;
+
   /* Padding inside the green area, measured to the content: the logo's top sits 48px
      below the green's top edge and the bottom rule 128px above its bottom edge (at
      1024px tall; both shrink in proportion on shorter screens). */
-  --pad-top: min(48px, 4.69vh);
-  --pad-bottom: min(128px, 12.5vh);
+  --pad-top: min(48px, calc(4.69 * var(--page-h) / 100));
+  --pad-bottom: min(128px, calc(12.5 * var(--page-h) / 100));
 
   /* The outlined rows stretch so the content lands exactly on that padding. Content is
      placed relative to the rows: the logo is 0.59 of a row into row 1 and the bottom
@@ -55,7 +61,7 @@
   --rows: 6;
   /* screen height ÷ 1024, capped at 1 (set by main.js) — scales the rings and bio */
   --vscale: 1;
-  --row-height: calc((100vh - var(--frame-top) - var(--frame-bottom) - var(--pad-top) - var(--pad-bottom) - 4 * var(--grid-gap) - 2px) / 3.9901);
+  --row-height: calc((var(--page-h) - var(--frame-top) - var(--frame-bottom) - var(--pad-top) - var(--pad-bottom) - 4 * var(--grid-gap) - 2px) / 3.9901);
   /* Offsets inside a row are fractions of the row (design row = 144px), so the
      composition keeps its vertical proportions on any screen height */
   --row-pitch: calc(var(--row-height) + var(--grid-gap));
@@ -81,7 +87,8 @@
   --card-bottom: 56px;
   --card-gutter: 36px;
   --card-step: calc((100% + var(--card-gutter)) / 12); /* a column and its gutter (of the box it is used in) */
-  --roll: 1;
+  --roll: 0.6; /* thinner since 2026-12-03 (was 1) */
+  --grain-tile: 200px; /* finer since 2026-12-03 (was 320px) */ /* size of one tile of the board's grain */
   --side-x: calc(14px * var(--roll));
   --side-y: calc(16px * var(--roll));
 }
@@ -218,7 +225,6 @@ body {
      box isn't drawn again every frame of a throw */
   transform: translate(calc(var(--air, 0) * 20px), calc(var(--air, 0) * 24px));
   opacity: calc(1 - var(--air, 0) * 0.4);
-  will-change: transform, opacity;
 }
 
 .box__lid {
@@ -278,13 +284,13 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("/assets/box/grain-lit.png") 0 calc(-1 * var(--band-top, 0px)) / 320px;
+  background: url("/assets/box/grain-lit.png") 0 calc(-1 * var(--band-top, 0px)) / var(--grain-tile);
   opacity: 0.5;
 }
 
 .box__grain {
   inset: 0;
-  background: url("/assets/box/grain.png") 0 0 / 320px;
+  background: url("/assets/box/grain.png") 0 0 / var(--grain-tile);
   opacity: var(--grain);
 }
 
@@ -293,7 +299,7 @@ body {
 .box__glints {
   inset: 0;
   height: min(100%, 130vh);
-  background: url("/assets/box/grain-lit.png") 0 0 / 320px;
+  background: url("/assets/box/grain-lit.png") 0 0 / var(--grain-tile);
   opacity: var(--glint);
   -webkit-mask-image: radial-gradient(95% 100% at 4% 0, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 100%);
   mask-image: radial-gradient(95% 100% at 4% 0, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 100%);
@@ -311,14 +317,16 @@ body {
 .box__wear--bottom { transform: scaleY(-0.6); }
 .box__wear--corner { transform: scale(-0.6); }
 
-/* The next box's shade (.sheet-shade) stops at the folds; this carries it on over the sides */
+/* The next box's shade (.sheet-shade) stops at the folds; this carries it on over the sides.
+   Black, faded with opacity: changing a colour would repaint the whole box every frame. */
 .box__board::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(rgba(0, 0, 0, var(--cover, 0)) 0 0) 100% 0 / var(--side-x) 100% no-repeat,
-    linear-gradient(rgba(0, 0, 0, var(--cover, 0)) 0 0) 0 100% / calc(100% - var(--side-x)) var(--side-y) no-repeat;
+    linear-gradient(#000 0 0) 100% 0 / var(--side-x) 100% no-repeat,
+    linear-gradient(#000 0 0) 0 100% / calc(100% - var(--side-x)) var(--side-y) no-repeat;
+  opacity: var(--cover, 0);
 }
 
 /* Strips between the corner tiles. The lit bends also die away from the lamp's corner:
@@ -394,7 +402,6 @@ body {
   bottom: var(--frame-bottom);
   z-index: 3;
   transform-origin: 50% 50%;
-  will-change: transform; /* it shrinks under the 15 years box: scaled, not redrawn */
 }
 
 /* the shadow of the 15 years box falling on the hero as it lands on top (main.js) */
@@ -402,7 +409,8 @@ body {
   position: absolute;
   z-index: 19;
   inset: 0;
-  background: rgba(0, 0, 0, var(--cover, 0));
+  background: #000;
+  opacity: var(--cover, 0); /* faded, not recoloured: no repaint of the box under it */
   pointer-events: none;
 }
 
@@ -520,7 +528,7 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
+  margin: 0 auto; /* centred between the logo and CV */
 }
 
 .nav__link {
@@ -674,12 +682,9 @@ body {
   position: absolute;
   left: calc(-112.4px * var(--vscale) - 338.5px);
   top: calc(-28.8px * var(--vscale) - 338.5px);
+  width: 677px; /* a canvas (main.js), drawn at its size on screen */
+  height: 677px;
   transform: scale(calc(var(--vscale) * 1.1483));
-  overflow: visible;
-}
-
-.roll path {
-  fill: rgba(255, 255, 255, 0.55); /* overlapping pieces stack to ~0.8, so they read brighter */
 }
 
 .portrait {
@@ -709,9 +714,14 @@ body {
   --plate-blur: 0px;
 }
 
-.portrait__plate[data-plate="c"] { filter: grayscale(1) url(#plate-c) blur(var(--plate-blur)); }
-.portrait__plate[data-plate="m"] { filter: grayscale(1) url(#plate-m) blur(var(--plate-blur)); }
-.portrait__plate[data-plate="y"] { filter: grayscale(1) url(#plate-y) blur(var(--plate-blur)); }
+/* At rest the plates print exactly the grey photo, so only one is shown, as that photo:
+   their colour filters are SVG filters, drawn on the CPU every time the box around them
+   repaints. The mouse splits them (main.js adds .is-split while they move). */
+.portrait__plate:not([data-plate="y"]) { visibility: hidden; }
+.is-split > .portrait__plate { visibility: visible; }
+.is-split > .portrait__plate[data-plate="c"] { filter: grayscale(1) url(#plate-c) blur(var(--plate-blur)); }
+.is-split > .portrait__plate[data-plate="m"] { filter: grayscale(1) url(#plate-m) blur(var(--plate-blur)); }
+.is-split > .portrait__plate[data-plate="y"] { filter: grayscale(1) url(#plate-y) blur(var(--plate-blur)); }
 
 /* Scuffs and chipped edges on top of the photo (pale card showing through the print) */
 .portrait__wear {
@@ -782,8 +792,23 @@ html.is-leaving .intro {
   translate: 0 -100%;
 }
 
+/* the canvas's own wear, as on the page under it */
+.intro__desk {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Sizes from Figma (Loading — Desktop / 42%, 762:2073): a 680px block, 30px above the
+   middle; the title, then 32px, then the track and the count 24px under it. Phones
+   (762:2105) below. */
 .intro__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
   width: min(680px, 100%);
+  translate: 0 -30px;
   animation: intro-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: opacity 0.35s ease;
 }
@@ -793,32 +818,46 @@ html.is-leaving .intro__inner {
 }
 
 @keyframes intro-in {
-  from { opacity: 0; translate: 0 24px; }
+  from { opacity: 0; translate: 0 -6px; }
+}
+
+.intro__title {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .intro__hello {
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--rule-on-dark-strong);
-  font-size: clamp(16px, 1.8vw, 22px);
+  font-size: 22px;
   font-weight: 500;
+  letter-spacing: -0.44px;
+  line-height: 35px;
 }
 
 .intro__name {
   margin: 0;
-  font-size: clamp(46px, 10vw, 120px);
+  color: #fff;
+  font-size: 60px;
   font-weight: var(--title-weight);
-  letter-spacing: -0.045em;
+  letter-spacing: -2.7px;
   line-height: 1;
-  white-space: nowrap;
 }
 
 .intro__dot {
   color: var(--color-bg);
 }
 
+.intro__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .intro__track {
   height: 4px;
-  margin-top: clamp(24px, 3.5vw, 40px);
   overflow: hidden;
   background: #262626;
 }
@@ -831,14 +870,62 @@ html.is-leaving .intro__inner {
   transform: scaleX(var(--p, 0));
 }
 
+/* "Loading", a dot and rule (Figma: Line, 34 × 21), and the count in a pill */
 .intro__meta {
-  margin: 14px 0 0;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.intro__label {
+  color: var(--color-bg);
+}
+
+.intro__line {
+  flex: none;
+  width: 34px;
+  height: 21px;
+  background:
+    radial-gradient(circle at 10.5px 10.5px, var(--color-bg) 1.5px, transparent 1.6px),
+    linear-gradient(var(--color-bg), var(--color-bg)) 10px 10px / 24px 1px no-repeat;
 }
 
 .intro__count {
-  min-width: 3.2em;
-  text-align: center;
+  padding: 0 6px;
+  border: 1px solid #7f7f7f;
+  border-radius: 30px;
+  color: #fff;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .intro__inner {
+    gap: 24px;
+    translate: 0 -5px;
+  }
+
+  .intro__title {
+    gap: 6px;
+  }
+
+  .intro__hello {
+    font-size: 16px;
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+
+  .intro__name {
+    font-size: 36px;
+    letter-spacing: -1.62px;
+  }
+
+  .intro__progress {
+    gap: 14px;
+  }
 }
 
 /* the reels wait off screen until the welcome has gone */
@@ -877,11 +964,29 @@ html.is-loading .deck {
   will-change: transform;
 }
 
+/* Wide screens throw the boxes: each box, its shadow (which slides and fades in the air),
+   the hero (which sinks) and the shades are moved and faded on their own layers. Phones
+   don't throw, so they keep none of these: every layer costs memory, and too many made
+   iPhones reload the page. */
 @media (min-width: 701px) {
+  .stage,
   .about__sheet,
   .work,
   .story__sheet,
-  .articles {
+  .articles,
+  .box__shadow {
+    will-change: transform;
+  }
+
+  .sheet-shade,
+  .box__board::after {
+    will-change: opacity;
+  }
+}
+
+/* The 15 years box rises over the hero on phones too, with the scroll */
+@media (max-width: 700px) {
+  .about__sheet {
     will-change: transform;
   }
 }
@@ -919,7 +1024,7 @@ html.is-loading .deck {
 .headline__line {
   position: relative; /* the pen circle hangs off it */
   display: block;
-  font-size: clamp(28px, min(5.301vw - 9.9px, 6.641vh), 68px); /* line 2 follows the rule's width and ends with it */
+  font-size: clamp(28px, min(5.301vw - 9.9px, 6.641 * var(--page-h) / 100), 68px); /* line 2 follows the rule's width and ends with it */
   letter-spacing: -0.05em; /* here, not on .headline: ems follow this size */
 }
 
@@ -1045,20 +1150,70 @@ html.is-loading .deck {
 
 .deck__tape {
   fill: none;
-  stroke: #656565;
+  stroke: #775e4d; /* BASF brown, a little muted, as the packs (main.js PACK_COLOR); was #7d5c45, grey was #656565 */
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
-/* BASF's leader green, lifted enough to show as a thin line on black */
-.deck__tape--leader {
-  stroke: #2bb467;
+/* Clear plastic flanges (Figma: Section 3): about 85% see-through, so the tape pack shows
+   through them. Their cut edges catch the light; the back flange is fainter, and sits a
+   little lower (main.js), so each edge shows twice, like a real reel's two layers. The
+   front one's fill is the sheen gradient (index.html). Stroke widths are in each reel's
+   own units: the BASF reel is drawn at 1.125×, the three-cut one at 0.36×. */
+.deck__glass {
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 0.53;
 }
 
-.deck__picker {
-  fill: #656565;
-  stroke: #898c88;
+.deck__glass--back {
+  fill: rgba(255, 255, 255, 0.06);
+  stroke: rgba(255, 255, 255, 0.32);
+}
+
+.deck__glass--top {
+  stroke-width: 1.67;
+}
+
+/* BASF's leader green, lifted enough to show as a thin line on black */
+.deck__tape--leader {
+  stroke: #13b974;
+}
+
+/* The tape head: a black cover with a thin edge, and the site's name on it as the
+   deck's maker; and the two rollers that hold the tape against it, light grey like
+   the reels' flanges */
+.deck__cover {
+  fill: #1b1b1b;
+  stroke: #656565;
   stroke-width: 1;
+}
+
+.deck__label {
+  fill: #fff;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.deck__label-dot {
+  fill: var(--color-bg);
+}
+
+.deck__roller circle {
+  fill: #c4c4c4;
+}
+
+.deck__roller .deck__roller-ring {
+  fill: none;
+  stroke: #8f8f8f;
+  stroke-width: 0.75;
+}
+
+.deck__roller .deck__roller-hub {
+  fill: #8f8f8f;
 }
 
 .visually-hidden {
@@ -1081,13 +1236,7 @@ html.is-loading .deck {
   height: 425vh; /* pinned for 3.25 screens: arrive, read, then Work is tossed on (main.js) */
 }
 
-.about__sheet {
-  visibility: hidden;
-}
-
-.about.is-shown .about__sheet {
-  visibility: visible;
-}
+/* (always drawn: it waits below the screen, so it is ready before the first scroll) */
 
 /* thrown on top of the hero box while it flies in (main.js) */
 .about.is-flying {
@@ -1273,13 +1422,25 @@ html.is-loading .deck {
   list-style: none;
 }
 
+/* A case opens in one step, and main.js slides what moved (the media, the text, the rule
+   under it and the cases below) from where it was. Animating the columns and heights
+   instead laid out the page and repainted the whole Work box on every frame. */
 .case {
+  position: relative;
   display: grid;
   grid-template-columns: 0% minmax(0, 1fr); /* closed: the text has the whole row */
   column-gap: 0;
   padding: 24px 0;
-  border-bottom: 0.5px solid var(--rule-on-dark);
-  transition: grid-template-columns 0.8s cubic-bezier(0.65, 0, 0.35, 1), column-gap 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* the rule under a case (main.js adds it, so it can slide with the case's end) */
+.case__rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 0.5px solid var(--rule-on-dark);
+  pointer-events: none;
 }
 
 .case:first-child {
@@ -1302,6 +1463,7 @@ html.is-loading .deck {
   border: 0.5px solid #353535;
   background: #111214;
   opacity: 0;
+  transform-origin: 0 0; /* it grows from its top left corner as the case opens */
   transition: opacity 0.5s ease;
 }
 
@@ -1323,7 +1485,6 @@ html.is-loading .deck {
   justify-content: space-between;
   min-width: 0;
   padding-bottom: 12px;
-  transition: padding-bottom 0.6s ease;
 }
 
 .case.is-open .case__body {
@@ -1333,7 +1494,7 @@ html.is-loading .deck {
 .case .case__meta,
 .case .case__title,
 .case .case__desc {
-  transition: margin-bottom 0.6s ease, color 0.4s ease;
+  transition: color 0.4s ease;
 }
 
 .case.is-open .case__meta {
@@ -1418,7 +1579,7 @@ html.is-loading .deck {
   max-height: 0;
   overflow: hidden;
   opacity: 0;
-  transition: max-height 0.6s ease, opacity 0.4s ease;
+  transition: opacity 0.4s ease;
 }
 
 .case.is-open .case__more {
@@ -2160,25 +2321,14 @@ html.is-loading .deck {
 }
 
 /* Hero: beside the bio */
+/* smaller than in Figma (231 wide) and further left, its middle at the same height */
 .ink--hero-welcome {
-  left: calc(-314.5 * var(--n));
-  top: calc(-38.5 * var(--n));
-  width: calc(231 * var(--n));
+  left: calc(-340 * var(--n));
+  top: calc(-12.7 * var(--n));
+  width: calc(175 * var(--n));
 }
 
 /* on the photo (the ones past its edge are cut at the card's) */
-.ink--hero-smile-big {
-  left: 14.837%;
-  top: 3.919%;
-  width: 22.7%;
-}
-
-.ink--hero-smile-small {
-  left: 21.81%;
-  top: 30.405%;
-  width: 12.315%;
-}
-
 .ink--hero-date-old {
   left: 99.036%;
   top: 5.878%;
@@ -2198,30 +2348,33 @@ html.is-loading .deck {
 }
 
 /* under each icon */
+/* GitHub, LinkedIn, Medium: each word across the card's bottom edge (var(--page-h) -
+   var(--frame-bottom)), measured from its icon's row (.social's top) less the word's own
+   middle; the card cuts what is past its edge. Figma had them under the icons. */
 .page .social .ink--hero-github {
   left: -38.1%;
-  top: 81.71%;
+  top: calc(var(--page-h) - var(--frame-bottom) - var(--grid-top) - 4 * var(--row-pitch) - var(--row-height) * 0.0518 - 3px - 27.5px); /* its middle on the card's bottom edge */
   width: 222.62%;
   height: auto;
 }
 
 .page .social .ink--hero-linkedin {
   left: 34.52%;
-  top: 102.38%;
+  top: calc(var(--page-h) - var(--frame-bottom) - var(--grid-top) - 4 * var(--row-pitch) - var(--row-height) * 0.0518 - 2.5px - 17.7px); /* its middle on the card's bottom edge */
   width: 213.1%;
   height: auto;
 }
 
 .page .social .ink--hero-medium {
   left: 111.7%;
-  top: 71.28%;
+  top: calc(var(--page-h) - var(--frame-bottom) - var(--grid-top) - 4 * var(--row-pitch) - var(--row-height) * 0.0518 - 15.7px); /* its middle on the card's bottom edge */
   width: 244.68%;
   height: auto;
 }
 
 /* 15 years: across the end of the black band, and under it */
 .ink--years-love {
-  left: calc(100% - 171px);
+  left: calc(100% - 71px); /* 100px right of Figma, into the room the smiley left */
   top: 62px;
   width: 398px;
 }
@@ -2233,31 +2386,13 @@ html.is-loading .deck {
 }
 
 /* by the reel graph (150px left of where Figma has them) */
-.ink--years-vahan {
-  left: calc(var(--w, 1311px) - var(--m, 56px) - 300px + -288px);
-  top: 282px;
-  width: 194.5px;
-}
-
-.ink--years-email {
-  left: calc(var(--w, 1311px) - var(--m, 56px) - 300px + -255px);
-  top: 393px;
-  width: 205.5px;
-}
-
 .ink--years-scroll {
   left: calc(var(--w, 1311px) - var(--m, 56px) - 300px + -251px);
   top: 571.5px;
   width: 197.5px;
 }
 
-/* My story: over the photo's corner, and under the text */
-.ink--story-faces {
-  right: 161px;
-  top: -98px;
-  width: 154px;
-}
-
+/* My story: under the text */
 .ink--story-more {
   left: 97.5px;
   top: calc(100% + 2px);
@@ -2349,8 +2484,6 @@ html.is-loading .deck {
 /* Narrow or portrait layouts: the long notes have no room beside their object */
 .is-fluid .ink--years-love,
 .is-fluid .ink--years-blah,
-.is-fluid .ink--years-vahan,
-.is-fluid .ink--years-email,
 .is-fluid .ink--years-scroll,
 .is-fluid .ink--years-wow {
   display: none;
@@ -2362,12 +2495,6 @@ html.is-loading .deck {
   top: auto;
   width: min(70%, 300px);
   margin-top: 0.5em;
-}
-
-.is-fluid .ink--story-faces {
-  width: 110px;
-  top: -70px;
-  right: 12px;
 }
 
 /* the note left of the list needs the room it has at 1440 */
@@ -2565,7 +2692,6 @@ html.is-loading .deck {
 
   .case__media {
     max-height: 0;
-    transition: max-height 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.5s ease, margin 0.7s ease;
   }
 
   .case.is-open .case__media {
@@ -2600,7 +2726,7 @@ html.is-loading .deck {
     --card-top: 24px;
     --card-side: 16px;
     --card-bottom: 24px;
-    --roll: 0.55;
+    --roll: 0.35;
     --wear-scale: 0.6;
   }
 
@@ -2913,4 +3039,52 @@ html.is-loading .deck {
     z-index: 12;
   }
 
+}
+
+/* Phones: My story comes up over Work like every other card. Work scrolls to its end,
+   holds there (--work-stick, main.js) and My story slides over it, with no empty desk
+   between them. (Wide screens keep the gap: there About never covers Work.) */
+@media (max-width: 700px) {
+  .work {
+    position: sticky;
+    top: var(--work-stick, 0px);
+  }
+
+  .story {
+    margin-top: 0;
+  }
+}
+
+/* Phones: the lamp's light stays at the top of each box instead of following the screen
+   down a long one. Sticky, it put the grain, print and wear above it on layers of their
+   own, and phones are short of memory. (Its gradient ends in the box's colour, so the
+   rest of the box looks the same.) */
+@media (max-width: 700px) {
+  .box .box__light {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+}
+
+/* ---------- Short screens (under 720px tall, wider than a phone) ----------
+   The hero, 15 years and My story keep the size they have at 720px and scroll instead of
+   shrinking further (main.js sets html.is-tall, --page-h and --extra). The hero slides up
+   to show its foot before the 15 years box is thrown on; 15 years slides up once it has
+   landed; My story is pinned only once its foot is on screen. */
+html.is-tall .stage {
+  bottom: auto;
+  height: calc(var(--page-h) - var(--frame-top) - var(--frame-bottom));
+}
+
+html.is-tall .about {
+  height: calc(425vh + 2 * var(--extra)); /* the hero's slide, then this box's */
+}
+
+html.is-tall .about__pin {
+  height: var(--page-h);
+}
+
+html.is-tall .story:not(.is-fluid) .story__pin {
+  top: calc(100vh - var(--page-h));
+  height: var(--page-h);
 }
