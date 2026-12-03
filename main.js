@@ -68,7 +68,7 @@ const R_EMPTY = 10.2;
 const R_FULL = 33; // the full pack nearly fills the reel (its flange is ~34.5–36)
 const TAPE_AREA = R_EMPTY ** 2 + R_FULL ** 2;
 // the label edges, in reel units: the three-cut reel's white disc, the BASF reel's orange one
-const CORE_R = [10.45, 12.45];
+const CORE_R = [10.2, 12.45]; // (Figma: Clear reel, Green leader: tight to the label)
 const CORE_WRAPS = 1.6; // how thick the green leader is on the reel, once all wound on
 
 
@@ -507,6 +507,9 @@ function layoutGlass() {
   const [dx, dy] = glassDown();
   for (const reel of reels) {
     setAttr(reel.pack, "transform", `translate(${dx * PACK_DEPTH} ${dy * PACK_DEPTH})`);
+    // the green leader stays centred on the reel, round its label, not lowered with the pack
+    setAttr(reel.core, "cx", (CENTER - dx * PACK_DEPTH).toFixed(2));
+    setAttr(reel.core, "cy", (CENTER - dy * PACK_DEPTH).toFixed(2));
     reel.lastAngle = null; // places the back flange again
   }
   updateRotation();
