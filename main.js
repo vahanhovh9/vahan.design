@@ -2,12 +2,42 @@
 
 const CELLS_PER_ROW = 6;
 
+// Phones resize the window whenever their toolbars show or hide (scrolling up shows them).
+// Refitting the text and rescaling the hero then made the page jump and stutter mid-scroll,
+// so on touch screens a change of height alone, by less than a quarter, doesn't refit.
+const touchScreen = window.matchMedia("(pointer: coarse)").matches;
+let fittedW = window.innerWidth, fittedH = window.innerHeight;
+const refits = [];
+const onRefit = (fn) => refits.push(fn);
+window.addEventListener("resize", () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (touchScreen && w === fittedW && Math.abs(h - fittedH) < fittedH * 0.25) return;
+  fittedW = w; fittedH = h;
+  for (const fn of refits) fn();
+});
+
+// Short screens: under 720px tall (and wider than a phone) the hero, 15 years and My story
+// keep their 720px size and scroll to show the rest, instead of shrinking (styles.css).
+// tallExtra is how much of them is below the screen.
+const SHORT_BELOW = 720;
+let tallExtra = 0;
+let heroShift = 0; // how far the hero has slid up so far (updateStage)
+function setTall() {
+  tallExtra = window.innerWidth > 700 ? Math.max(0, SHORT_BELOW - fittedH) : 0;
+  const root = document.documentElement;
+  root.classList.toggle("is-tall", tallExtra > 0);
+  root.style.setProperty("--extra", `${tallExtra}px`);
+  root.style.setProperty("--page-h", tallExtra ? `${SHORT_BELOW}px` : "100vh");
+}
+setTall();
+onRefit(setTall);
+
 // Vertical scale for things sized in px (rings, bio text): 1 at 1024px tall and up
 function setVScale() {
-  document.documentElement.style.setProperty("--vscale", Math.max(0.55, Math.min(1, window.innerHeight / 1024)).toFixed(4));
+  document.documentElement.style.setProperty("--vscale", Math.max(0.55, Math.min(1, (fittedH + tallExtra) / 1024)).toFixed(4));
 }
 setVScale();
-window.addEventListener("resize", setVScale);
+onRefit(setVScale);
 
 function fillCells() {
   const grid = document.querySelector(".grid--cells");
@@ -18,7 +48,7 @@ function fillCells() {
 }
 
 fillCells();
-window.addEventListener("resize", fillCells);
+onRefit(fillCells);
 
 // ---------- Tape deck ----------
 
@@ -35,8 +65,12 @@ const CENTER = REEL_SIZE / 2;
 // Reel units: the reel is 72 across. Full pack fills the windows (~29.6); the empty
 // reel is just the hub, so the top reel starts with ~3× the spin of the bottom one.
 const R_EMPTY = 10.2;
-const R_FULL = 29.2;
+const R_FULL = 33; // the full pack nearly fills the reel (its flange is ~34.5–36)
 const TAPE_AREA = R_EMPTY ** 2 + R_FULL ** 2;
+// the label edges, in reel units: the three-cut reel's white disc, the BASF reel's orange one
+const CORE_R = [10.45, 12.45];
+const CORE_WRAPS = 1.6; // how thick the green leader is on the reel, once all wound on
+
 
 // Tape travel (in reel units) per pixel scrolled. Reels spin at speed / pack radius,
 // so the reel with less tape always spins faster. Tuned to a real deck: at a normal
@@ -57,6 +91,10 @@ const reels = ["top", "bottom"].map((name, i) => {
     group,
     pack: group.querySelector("[data-pack]"),
     body: group.querySelector("[data-body]"),
+    backGroup: deck.querySelector(`[data-reel-back="${name}"]`),
+    back: deck.querySelector(`[data-reel-back="${name}"] [data-back]`),
+    label: group.querySelector("[data-label]"),
+    sheen: deck.querySelector(`#glass-sheen-${name}`),
     angle: 0, // the bottom reel starts with its BASF label upright
     radius: name === "top" ? R_EMPTY : R_FULL,
     y: 0,
@@ -95,6 +133,7 @@ if (intro) {
       intro.setAttribute("aria-hidden", "true");
       intro.remove();
       spinUpReels();
+      warmUp();
     };
     if (reducedMotion.matches) return go();
     setTimeout(() => {
@@ -117,6 +156,21 @@ if (intro) {
   requestAnimationFrame(step);
 } else {
   document.documentElement.classList.remove("is-loading");
+}
+
+// Once the welcome has gone, the pictures further down are fetched in the background, a few
+// at a time when the browser is idle, so they are there before you scroll to them (not
+// with Data Saver on or on a 2G connection: then they load as they come near)
+function warmUp() {
+  const net = navigator.connection;
+  if (net?.saveData || /2g/.test(net?.effectiveType || "")) return;
+  const imgs = [...document.querySelectorAll("img[loading=\"lazy\"]")];
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 300));
+  const next = () => {
+    for (const img of imgs.splice(0, 4)) img.loading = "eager";
+    if (imgs.length) idle(next);
+  };
+  idle(next);
 }
 
 // the reels come in turning, as if the deck has just started
@@ -201,20 +255,43 @@ function layout() {
   reels[0].y = REEL_INSET;
   reels[1].y = h - REEL_INSET - REEL_SIZE;
   deck.setAttribute("viewBox", `0 0 ${deck.clientWidth} ${h}`);
-  picker.setAttribute("y", (h / 2 - PICKER_H / 2).toFixed(2));
+  picker.setAttribute("transform", `translate(0 ${(h / 2).toFixed(2)})`);
+  const ys = rollerYs(h);
+  rollers.forEach((r, i) => r.setAttribute("transform", `translate(${ROLLER_X} ${ys[i].toFixed(2)})`));
+  // the name reads down the head (top to bottom); on phones the deck is turned to lie across the top, so it reads left to right
+  // (13 is the head's middle; lowercase letters sit low in their line, so the name is moved
+  // 1.6 over for its letters to look centred)
+  headLabel.setAttribute("transform", `translate(14.6 0) rotate(90)`);
   for (const reel of reels) {
     reel.group.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
+    reel.backGroup.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
   }
+  layoutGlass();
 }
 
 // Each tape pack: a dark disc with fine concentric wind lines at fixed radii (like the
 // layers of a real wound reel). Lines appear as the pack grows past them.
+// BASF brown, the colour of the oxide on real BASF tape: a solid pack, its wraps only a
+// shade lighter or darker
+// (grey before 2026-12-03: PACK_COLOR #515151, PACK_RIM #7a7a7a, wind lines #3d3d3d–#707070)
+const PACK_COLOR = "#563f2f", PACK_RIM = "#836652"; // 25% less saturated (was #5c3d28, #8a6449)
 const WIND_LINES = [
-  [12.9, "#6b6b6b", 0.35], [13.9, "#3f3f3f", 0.5], [15.1, "#666", 0.3], [16.6, "#454545", 0.6],
-  [17.8, "#707070", 0.3], [19.3, "#3d3d3d", 0.45], [20.9, "#686868", 0.35], [22.2, "#474747", 0.6],
-  [23.8, "#6e6e6e", 0.3], [25.1, "#404040", 0.5], [26.7, "#656565", 0.35], [28.0, "#444", 0.55],
+  [12.9, "#614838", 0.35], [13.9, "#4a3528", 0.5], [15.1, "#614838", 0.3], [16.6, "#4a3528", 0.6],
+  [17.8, "#614838", 0.3], [19.3, "#4a3528", 0.45], [20.9, "#614838", 0.35], [22.2, "#4a3528", 0.6],
+  [23.8, "#614838", 0.3], [25.1, "#4a3528", 0.5], [26.7, "#614838", 0.35], [28.0, "#4a3528", 0.55],
+  [29.4, "#614838", 0.3], [30.7, "#4a3528", 0.5], [32.1, "#614838", 0.35],
 ];
 const SVG = "http://www.w3.org/2000/svg";
+// Writes an attribute only when it changes: an SVG attribute written, even with the same
+// value, has the browser lay out and repaint that drawing again
+const attrCache = new WeakMap();
+function setAttr(el, name, value) {
+  let last = attrCache.get(el);
+  if (!last) attrCache.set(el, (last = {}));
+  if (last[name] === value) return;
+  last[name] = value;
+  el.setAttribute(name, value);
+}
 for (const reel of reels) {
   const make = (r, fill, stroke, w) => {
     const c = document.createElementNS(SVG, "circle");
@@ -222,9 +299,12 @@ for (const reel of reels) {
     c.setAttribute("fill", fill); if (stroke) { c.setAttribute("stroke", stroke); c.setAttribute("stroke-width", w); }
     reel.pack.appendChild(c); return c;
   };
-  reel.disc = make(R_EMPTY, "#515151");
+  reel.disc = make(R_EMPTY, PACK_COLOR);
   reel.lines = WIND_LINES.map(([r, col, w]) => ({ r, el: make(r, "none", col, w) }));
-  reel.rim = make(R_EMPTY, "none", "#7a7a7a", 0.5); // light edge of the outer wrap
+  reel.rim = make(R_EMPTY, "none", PACK_RIM, 0.5); // light edge of the outer wrap
+  // the green leaders as the innermost wraps, just outside the label: on the top reel the
+  // start leader, once wound on; on the BASF reel the end leader, until it comes off
+  reel.core = make(CORE_R[reels.indexOf(reel)], "none", "none", 0);
 }
 
 function updatePacks() {
@@ -234,30 +314,76 @@ function updatePacks() {
   reels[1].radius = Math.sqrt(TAPE_AREA - top ** 2);
   for (const reel of reels) {
     const r = reel.radius.toFixed(3);
-    reel.disc.setAttribute("r", r);
+    setAttr(reel.disc, "r", r);
     // once the green leader is wound on, it is the outermost wraps of the top pack
     const wrap = reel === reels[0] ? runout : 0;
-    reel.rim.setAttribute("stroke", wrap ? LEADER_COLOR : "#7a7a7a");
-    reel.rim.setAttribute("stroke-width", (0.5 + 1.7 * wrap).toFixed(2));
-    reel.rim.setAttribute("r", (reel.radius - 0.25 - 0.85 * wrap).toFixed(3));
-    for (const l of reel.lines) l.el.style.display = l.r < reel.radius - 0.4 ? "" : "none";
+    setAttr(reel.rim, "stroke", wrap ? LEADER_COLOR : PACK_RIM);
+    setAttr(reel.rim, "stroke-width", (0.5 + 1.7 * wrap).toFixed(2));
+    setAttr(reel.rim, "r", (reel.radius - 0.25 - 0.85 * wrap).toFixed(3));
+    for (const l of reel.lines) setAttr(l.el, "visibility", l.r < reel.radius - 0.4 ? "visible" : "hidden");
   }
+  // the green leaders on the reels: the start one grows on the top reel as it winds on;
+  // the end one is on the BASF reel's hub until it comes off into the run
+  const wound = [
+    1 - Math.max(0, Math.min(1, startLeader / LEADER_START)),
+    runout > 0 ? 0 : 1 - Math.max(0, Math.min(1, leader)),
+  ];
+  reels.forEach((reel, i) => {
+    const w = CORE_WRAPS * wound[i];
+    setAttr(reel.core, "visibility", w > 0.05 ? "visible" : "hidden");
+    setAttr(reel.core, "stroke", LEADER_COLOR);
+    setAttr(reel.core, "stroke-width", w.toFixed(2));
+    setAttr(reel.core, "r", (CORE_R[i] + w / 2).toFixed(3));
+  });
 }
 
-// The tape leaves each pack on its left side and runs over the picker (the tape head)
-// at the middle of the screen's left edge. Each run is tangent to its pack, so both
-// angles change as the packs grow and shrink.
+// The tape head: a TEAC-shaped cover 2px from the screen's left edge, at the middle, its
+// flat face towards the reels (Figma: Tape head). The tape runs down the screen's edge,
+// behind the cover: it leaves each pack on its left side, goes round the outside of a
+// roller (about a third of the way from its reel to the middle) and straight down between
+// them. The runs to the packs are tangent, so they swing as the packs grow and shrink.
 const picker = deck.querySelector("[data-picker]");
-const PICKER_H = 47; // drawn height (48px pill with its outline inset)
-const PICKER_CONTACT_X = 10; // where the tape crosses the picker
+const headLabel = deck.querySelector("[data-head-label]");
+const rollers = [...deck.querySelectorAll("[data-roller]")];
+const TAPE_X = 4; // the tape's line down the edge
+const ROLLER_X = 9; // rollers' centre (14 across, 2px from the edge); they lie over the tape
+const ROLLER_R = ROLLER_X - TAPE_X; // where the tape bends round them
+const TAPE_HALF = 1; // half the tape's width (styles.css .deck__tape)
+const ROLLER_AT = 0.3; // from the reel's inner edge towards the middle
+function rollerYs(h) {
+  const edge = REEL_INSET + REEL_SIZE, mid = h / 2, off = mid - edge - ROLLER_AT * (mid - edge);
+  return [mid - off, mid + off];
+}
 
-function leftTangent(cx, cy, r, px, py) {
-  const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy);
-  const base = Math.atan2(dy, dx), spread = Math.acos(Math.min(1, r / d));
-  const a1 = base + spread, a2 = base - spread;
-  const p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)];
-  const p2 = [cx + r * Math.cos(a2), cy + r * Math.sin(a2)];
-  return p1[0] < p2[0] ? p1 : p2;
+// The tangent where a tape leaves circle 1 and meets circle 2 with both on its left side
+// (towards the screen's edge): [point on 1, point on 2, angle of the touch point]
+function leftTangent(c1, r1, c2, r2) {
+  const dx = c2[0] - c1[0], dy = c2[1] - c1[1], d = Math.hypot(dx, dy);
+  const base = Math.atan2(dy, dx), spread = Math.acos(Math.max(-1, Math.min(1, (r1 - r2) / d)));
+  const n1 = base + spread, n2 = base - spread;
+  const n = Math.cos(n1) < Math.cos(n2) ? n1 : n2; // the normal pointing left
+  return [[c1[0] + r1 * Math.cos(n), c1[1] + r1 * Math.sin(n)], [c2[0] + r2 * Math.cos(n), c2[1] + r2 * Math.sin(n)], n];
+}
+// points round a circle, from one angle to another (the short way)
+function arcPoints(c, r, a0, a1) {
+  let d = a1 - a0;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  const n = Math.max(1, Math.ceil(Math.abs(d) / 0.25)), out = [];
+  for (let i = 1; i <= n; i++) out.push([c[0] + r * Math.cos(a0 + (d * i) / n), c[1] + r * Math.sin(a0 + (d * i) / n)]);
+  return out;
+}
+// The tape's whole run from the top pack to the bottom one, as points
+function tapeRun() {
+  const [a, b] = reels;
+  const [dx, dy] = glassDown();
+  const cx = REEL_LEFT + CENTER + dx * PACK_DEPTH, [y1, y2] = rollerYs(deckLength());
+  const r1 = [ROLLER_X, y1], r2 = [ROLLER_X, y2];
+  // the tape meets each pack as its outer wrap: its edge flush with the pack's, not half its
+  // width sticking out past it
+  const [t1, onR1, n1] = leftTangent([cx, a.y + CENTER + dy * PACK_DEPTH], a.radius - TAPE_HALF, r1, ROLLER_R);
+  const [onR2, t2, n2] = leftTangent(r2, ROLLER_R, [cx, b.y + CENTER + dy * PACK_DEPTH], b.radius - TAPE_HALF);
+  return [t1, onR1, ...arcPoints(r1, ROLLER_R, n1, Math.PI), ...arcPoints(r2, ROLLER_R, Math.PI, n2), t2];
 }
 
 // Tape start and end. The tape starts with a green leader too: at the top of the page it
@@ -316,53 +442,99 @@ function updateTapeEnd(dt) {
   return tapeOut || runout > 0 || loose > 0.01 || leader !== want || startLeader !== wantStart;
 }
 
-// The tape with its end coming away: along its path while it is still in the head, then a
-// loose tail that lashes about and is wound onto the top reel
-function runoutPath(t1, head, t2, f) {
-  const a = Math.hypot(head[0] - t1[0], head[1] - t1[1]), b = Math.hypot(t2[0] - head[0], t2[1] - head[1]);
-  const length = (a + b) * (1 - runout ** 1.6);
-  if (length >= a) {
-    const k = (length - a) / b;
-    return `M ${f(t1)} L ${f(head)} L ${f([head[0] + (t2[0] - head[0]) * k, head[1] + (t2[1] - head[1]) * k])}`;
-  }
-  const slack = 1 - length / a; // 0 just out of the head … 1 wound on
-  const dir = Math.atan2(head[1] - t1[1], head[0] - t1[0]);
+// The tape with its end coming away: along its path while it is still past the first
+// roller, then a loose tail that lashes about and is wound onto the top reel
+function runoutPath(pts, f) {
+  const total = pathLength(pts), length = total * (1 - runout ** 1.6);
+  const t1 = pts[0], first = Math.hypot(pts[1][0] - t1[0], pts[1][1] - t1[1]);
+  if (length >= first) return subPath(pts, 0, length, f);
+  const slack = 1 - length / first; // 0 just off the roller … 1 wound on
+  const dir = Math.atan2(pts[1][1] - t1[1], pts[1][0] - t1[0]);
   const lash = -0.5 * slack * (1.1 + Math.sin(slack * 16)); // away from the edge of the screen
   const at = (len, turn) => [t1[0] + len * Math.cos(dir + turn), t1[1] + len * Math.sin(dir + turn)];
   return `M ${f(t1)} Q ${f(at(length * 0.55, -lash * 0.25))} ${f(at(length, lash))}`;
 }
 
+function pathLength(pts) {
+  let l = 0;
+  for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return l;
+}
+// the part of the run between two distances along it
+function subPath(pts, from, to, f) {
+  let d = "", run = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], q = pts[i], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const s0 = Math.max(from, run), s1 = Math.min(to, run + len);
+    if (s1 > s0 || (len === 0 && s0 === s1 && d)) {
+      const lerpAt = (s) => (len ? [p[0] + ((q[0] - p[0]) * (s - run)) / len, p[1] + ((q[1] - p[1]) * (s - run)) / len] : p);
+      d += d ? ` L ${f(lerpAt(s1))}` : `M ${f(lerpAt(s0))} L ${f(lerpAt(s1))}`;
+    }
+    run += len;
+    if (run >= to) break;
+  }
+  return d || `M ${f(pts[0])}`;
+}
+
 function updateTape() {
-  const [a, b] = reels;
-  const cx = REEL_LEFT + CENTER;
-  const head = [PICKER_CONTACT_X, deckLength() / 2];
-  const t1 = leftTangent(cx, a.y + CENTER, a.radius, ...head);
-  const t2 = leftTangent(cx, b.y + CENTER, b.radius, ...head);
+  const pts = tapeRun();
   const f = (p) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
-  tape.style.visibility = runout > 0 || leader >= 1 ? "hidden" : "";
-  startTape.style.visibility = runout > 0 || startLeader <= 0 ? "hidden" : "";
-  leaderTape.style.visibility = runout >= 1 || leader <= 0 ? "hidden" : "";
+  setAttr(tape, "visibility", runout > 0 || leader >= 1 ? "hidden" : "visible");
+  setAttr(startTape, "visibility", runout > 0 || startLeader <= 0 ? "hidden" : "visible");
+  setAttr(leaderTape, "visibility", runout >= 1 || leader <= 0 ? "hidden" : "visible");
   if (runout > 0) {
-    leaderTape.setAttribute("d", runoutPath(t1, head, t2, f));
+    setAttr(leaderTape, "d", runoutPath(pts, f));
     return;
   }
   // each stretch of the run, as fractions of its length from the top reel down
-  const upper = Math.hypot(head[0] - t1[0], head[1] - t1[1]), lower = Math.hypot(t2[0] - head[0], t2[1] - head[1]);
-  const bend = upper / (upper + lower);
-  const at = (k) => {
-    const [from, to, n] = k < bend ? [t1, head, k / bend] : [head, t2, (k - bend) / (1 - bend)];
-    return f([from[0] + (to[0] - from[0]) * n, from[1] + (to[1] - from[1]) * n]);
-  };
-  const stretch = (k0, k1) => `M ${at(k0)}${k0 < bend && k1 > bend ? ` L ${f(head)}` : ""} L ${at(k1)}`;
+  const L = pathLength(pts);
   const end = 1 - leader, begin = Math.min(startLeader, end);
-  startTape.setAttribute("d", stretch(0, begin));
-  tape.setAttribute("d", stretch(begin, end));
-  leaderTape.setAttribute("d", stretch(end, 1));
+  setAttr(startTape, "d", subPath(pts, 0, begin * L, f));
+  setAttr(tape, "d", subPath(pts, begin * L, end * L, f));
+  setAttr(leaderTape, "d", subPath(pts, end * L, L, f));
+}
+
+// The reels are clear plastic in three layers: the back flange, the tape pack and the front
+// flange (Figma: Section 3). The back flange and the pack sit a little lower on the screen
+// than the front one, whichever way the reel has turned; on phones the deck is turned
+// -90° and drawn at half size, so "lower" is along -x and twice as far.
+const GLASS_DEPTH = 1.1; // back flange, in screen px
+const PACK_DEPTH = 0.55; // tape pack, between the flanges
+function glassDown() {
+  return deckMobile.matches ? [-2, 0] : [0, 1];
+}
+function layoutGlass() {
+  const [dx, dy] = glassDown();
+  for (const reel of reels) {
+    setAttr(reel.pack, "transform", `translate(${dx * PACK_DEPTH} ${dy * PACK_DEPTH})`);
+    reel.lastAngle = null; // places the back flange again
+  }
+  updateRotation();
+}
+
+// The rollers turn with the tape that runs round them: rollerAngle follows the tape's travel
+// (the tape bends round them at ROLLER_R). Their dot shows it.
+let rollerAngle = 0;
+const rollerDots = rollers.map((g) => g.querySelector("[data-roller-dot]"));
+function moveTape(len) {
+  rollerAngle = (rollerAngle + (len / ROLLER_R) * (180 / Math.PI)) % 360;
 }
 
 function updateRotation() {
+  const turn = `rotate(${rollerAngle.toFixed(1)})`;
+  for (const dot of rollerDots) setAttr(dot, "transform", turn);
+  const [dx, dy] = glassDown();
+  // the light comes from the screen's top left, so the sheen turns back as the reel turns
+  const light = deckMobile.matches ? 90 : 0;
   for (const reel of reels) {
-    reel.body.setAttribute("transform", `rotate(${reel.angle.toFixed(2)} ${CENTER} ${CENTER})`);
+    const a = reel.angle.toFixed(1);
+    if (a === reel.lastAngle) continue;
+    reel.lastAngle = a;
+    const turn = `rotate(${a} ${CENTER} ${CENTER})`;
+    reel.body.setAttribute("transform", turn);
+    reel.label.setAttribute("transform", turn);
+    reel.back.setAttribute("transform", `translate(${dx * GLASS_DEPTH} ${dy * GLASS_DEPTH}) ${turn}`);
+    reel.sheen.setAttribute("gradientTransform", `rotate(${(light - reel.angle).toFixed(1)} 0.5 0.5)`);
   }
 }
 
@@ -390,6 +562,8 @@ function tick(now) {
   updateTape();
 
   if (!reducedMotion.matches) {
+    // the tape past the rollers (none once it has run out and the reels spin free)
+    moveTape(tapeSpeed * (1 - loose) * dt);
     // Tape leaves both reels on their left side, so scrolling down spins both clockwise.
     reels.forEach((reel, i) => {
       const driven = (tapeSpeed / reel.radius) * (180 / Math.PI);
@@ -459,6 +633,7 @@ function scrollByTape(px) {
 // turn both reels by a length of tape (reel units), each at its own pack radius
 function spinByTape(tapeLen) {
   for (const r of reels) r.angle = (r.angle + (tapeLen / r.radius) * (180 / Math.PI)) % 360;
+  moveTape(tapeLen);
   lastScrollY = window.scrollY; // the motion loop shouldn't count this scroll again
   updatePacks();
   updateTape();
@@ -534,6 +709,7 @@ window.addEventListener("touchstart", stopFling, { passive: true });
 //  - Scrolling spins everything along with the tape.
 //  - The mouse pushes nearby pieces outward on springs, and sweeping across the rings
 //    swirls the quarters it passes in the direction of the movement.
+// Drawn on a canvas: as SVG, every frame had to lay out and repaint 168 shapes.
 
 const roll = document.querySelector(".roll");
 const RC = 338.5; // centre of the 677×677 graphic
@@ -555,39 +731,60 @@ function sector(ri, ro, a0, a1) {
   return `M ${p(ro, a0)} A ${ro} ${ro} 0 0 1 ${p(ro, a1)} L ${p(ri, a1)} A ${ri} ${ri} 0 0 0 ${p(ri, a0)} Z`;
 }
 
+const RING_FILL = "rgba(255, 255, 255, 0.55)"; // overlapping pieces stack to ~0.8, so they read brighter
 const quarters = [];
 for (let band = 0; band < 7; band++) {
   const ri = R_INNER0 - band * R_PITCH;
   const drift = (band % 2 ? -1 : 1) * (2.5 + band * 1.1); // deg/s
   for (const a0 of QUARTER_STARTS) {
-    const g = document.createElementNS(SVG_NS, "g");
     const steps = [];
     for (let s = 0; s < R_STEPS; s++) {
       const ro = ri + T_MIN + ((T_MAX - T_MIN) * s) / (R_STEPS - 1);
       const half = GAP / 2 / ((ri + ro) / 2); // half the gap, as an angle at mid-radius
       const sa = a0 + (Math.PI / 2) * (s / R_STEPS) + half;
       const ea = a0 + (Math.PI / 2) * ((s + 1) / R_STEPS) - half;
-      const path = document.createElementNS(SVG_NS, "path");
-      path.setAttribute("d", sector(ri, ro, sa, ea));
-      g.appendChild(path);
-      steps.push({ path, mid: (sa + ea) / 2, r: (ri + ro) / 2, u: 0, v: 0 });
+      steps.push({ path: new Path2D(sector(ri, ro, sa, ea)), mid: (sa + ea) / 2, r: (ri + ro) / 2, u: 0, v: 0 });
     }
-    roll.appendChild(g);
-    quarters.push({ g, band, drift, steps, angle: 0, offset: 0, target: 0, swirl: 0 });
+    quarters.push({ band, drift, steps, angle: 0, offset: 0, target: 0, swirl: 0 });
+  }
+}
+
+// The canvas is drawn at its size on screen (CSS scales it), at most 2 pixels per px
+const rollCtx = roll.getContext("2d");
+function sizeRoll() {
+  const k = roll.offsetWidth ? (rollRect?.width || roll.getBoundingClientRect().width) / roll.offsetWidth : 1;
+  const px = Math.max(1, Math.round(677 * k * Math.min(2, window.devicePixelRatio || 1)));
+  if (roll.width !== px) { roll.width = px; roll.height = px; drawRoll(); }
+}
+function drawRoll() {
+  const k = roll.width / 677;
+  rollCtx.setTransform(1, 0, 0, 1, 0, 0);
+  rollCtx.clearRect(0, 0, roll.width, roll.height);
+  rollCtx.fillStyle = RING_FILL;
+  for (const q of quarters) {
+    const a = (((q.angle + q.offset) % 360) * Math.PI) / 180;
+    const c = Math.cos(a) * k, s = Math.sin(a) * k;
+    // rotate about the centre, then scale to the canvas
+    const e = RC * k - c * RC + s * RC, f = RC * k - s * RC - c * RC;
+    for (const st of q.steps) {
+      const dx = st.u ? st.u * Math.cos(st.mid) : 0, dy = st.u ? st.u * Math.sin(st.mid) : 0;
+      rollCtx.setTransform(c, s, -s, c, e + c * dx - s * dy, f + s * dx + c * dy);
+      rollCtx.fill(st.path);
+    }
   }
 }
 
 // Pointer, in px relative to the ring centre (tracked page-wide)
 const pointer = { x: 1e6, y: 1e6, vx: 0, vy: 0, t: 0, active: false };
-let rollRect = null; // the ring's box on screen, measured with the layout
-layoutListeners.push(() => { rollRect = roll.getBoundingClientRect(); });
+let rollRect = null, rollRectShift = 0; // the ring's box on screen, measured with the layout (and the hero's slide then)
+layoutListeners.push(() => { rollRect = roll.getBoundingClientRect(); rollRectShift = heroShift; sizeRoll(); });
 window.addEventListener("pointermove", (e) => {
   if (!rollOn) return;
   const rect = rollRect || (rollRect = roll.getBoundingClientRect());
   if (!rect.width) return;
   // map back into the ring's own units (the stage may be stretched or shrunk)
   const x = ((e.clientX - rect.left) * 2 * RC) / rect.width - RC;
-  const y = ((e.clientY - rect.top) * 2 * RC) / rect.height - RC;
+  const y = ((e.clientY - rect.top + heroShift - rollRectShift) * 2 * RC) / rect.height - RC;
   const now = performance.now(), dt = Math.max(8, now - pointer.t) / 1000;
   if (pointer.active) {
     pointer.vx += ((x - pointer.x) / dt - pointer.vx) * 0.5;
@@ -659,20 +856,13 @@ function rollTick(now) {
           const tx = -Math.sin(a), ty = Math.cos(a);
           q.swirl += ((pointer.vx * tx + pointer.vy * ty) / s.r) * (180 / Math.PI) * near * SWIRL_GAIN * dt;
         }
-        if (Math.abs(s.u) > 0.01 || Math.abs(s.v) > 0.01) {
-          s.path.setAttribute("transform", `translate(${(s.u * Math.cos(s.mid)).toFixed(2)} ${(s.u * Math.sin(s.mid)).toFixed(2)})`);
-          s.moved = true;
-        } else if (s.moved) {
-          s.path.removeAttribute("transform");
-          s.u = s.v = 0;
-          s.moved = false;
-        }
+        if (Math.abs(s.u) <= 0.01 && Math.abs(s.v) <= 0.01) s.u = s.v = 0;
       }
       q.swirl = Math.max(-SWIRL_MAX, Math.min(SWIRL_MAX, q.swirl));
-      q.angle += (q.drift + scrollSpin + q.swirl) * dt;
-      q.g.setAttribute("transform", `rotate(${((q.angle + q.offset) % 360).toFixed(2)} ${RC} ${RC})`);
+      q.angle = (q.angle + (q.drift + scrollSpin + q.swirl) * dt) % 360;
     }
   }
+  drawRoll();
   rollRaf = requestAnimationFrame(rollTick);
 }
 
@@ -705,9 +895,13 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 const HEADER_FROM = 0.12; // hero progress at which the header pill blooms open
 
+// on short screens the hero first slides up by tallExtra to show its foot (heroLift)
 function heroProgress() {
-  return clamp01(scrollTop / geo.vh);
+  return clamp01((scrollTop - tallExtra) / geo.vh);
 }
+const heroLift = () => (heroShift ? `translateY(${-heroShift}px) ` : "");
+// then 15 years, once it has landed, slides up the same way
+const aboutPin = document.querySelector(".about__pin");
 
 // One box tossed onto the one before it, at toss progress t (0 entering the bottom of
 // the screen, 1 landed). The scroll already carries it up the screen by `dist`; this
@@ -748,6 +942,9 @@ function tossBox(el, t, dist, origin) {
 
 function updateStage() {
   const p = heroProgress();
+  heroShift = Math.min(Math.max(0, scrollTop), tallExtra);
+  const aboutShift = Math.min(Math.max(0, scrollTop - tallExtra - geo.vh), tallExtra);
+  aboutPin.style.transform = aboutShift ? `translateY(${-aboutShift}px)` : "";
   const aboutSheet = document.querySelector(".about__sheet");
   const t = range(p, ...THROW);
   const slide = easeOutCubic(t); // decelerates like a box sliding to a stop
@@ -756,14 +953,14 @@ function updateStage() {
   const tilt = THROW_TILT * (1 - easeOutCubic(range(t, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(t, 0.75, 1));
 
   if (reducedMotion.matches) {
-    stage.style.transform = "";
+    stage.style.transform = heroLift();
     stage.style.opacity = (1 - range(p, 0.2, 0.9)).toFixed(3);
     aboutSheet.style.transform = "";
     setPart(aboutSheet, "--air", null);
     aboutSheet.style.opacity = range(p, 0.3, 0.9).toFixed(3);
   } else if (calm()) {
     // phones: the 15 years card rises over the hero at the speed of the scroll
-    stage.style.transform = "";
+    stage.style.transform = heroLift();
     stage.style.opacity = (1 - range(p, 0.9, 1)).toFixed(3);
     setPart(stage, "--cover", null);
     aboutSheet.style.opacity = "";
@@ -773,7 +970,7 @@ function updateStage() {
   } else {
     // the hero sinks and darkens under the incoming box, and goes once it is covered
     stage.style.transformOrigin = "50% 50%";
-    stage.style.transform = p > 0 ? `scale(${lerp(1, HERO_SINK, slide).toFixed(4)})` : "";
+    stage.style.transform = heroLift() + (p > 0 ? `scale(${lerp(1, HERO_SINK, slide).toFixed(4)})` : "");
     stage.style.opacity = (1 - range(p, 0.9, 1)).toFixed(3);
     setPart(stage, "--cover", (HERO_SHADE * slide).toFixed(3));
     aboutSheet.style.opacity = "";
@@ -863,8 +1060,8 @@ function renderGraph() {
   const k = graphScale();
   for (const r of graphReels) {
     const dx = r.x - r.cx + (graphUpright ? r.oy : r.ox) / k, dy = (graphUpright ? -r.ox : r.oy) / k;
-    r.g.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
-    r.spin.setAttribute("transform", `rotate(${r.angle.toFixed(2)} ${r.cx} 150)`);
+    setAttr(r.g, "transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
+    setAttr(r.spin, "transform", `rotate(${r.angle.toFixed(2)} ${r.cx} 150)`);
   }
 }
 let graphK = 1; // screen px per graph unit, set by the layout (fitAbout)
@@ -957,9 +1154,12 @@ function fitAbout() {
   set("--band-height", aboutLead.offsetHeight);
 }
 
+let aboutDone = -1; // the spread last drawn
 function updateAbout() {
   const s = reducedMotion.matches ? 1
-    : range(scrollTop / geo.vh, ABOUT_FROM, ABOUT_TO);
+    : range((scrollTop - tallExtra) / geo.vh, ABOUT_FROM, ABOUT_TO);
+  if (s === aboutDone) return; // past the end (or before the start): nothing moves
+  aboutDone = s;
 
   const spread = lerp(GRAPH_START, 1, s + s * s - s * s * s); // moves at once, settles gently
   const at = (x) => GRAPH_ANCHOR - (GRAPH_ANCHOR - x) * spread;
@@ -970,10 +1170,10 @@ function updateAbout() {
     r.angle = (-travel / GRAPH_REEL_R) * (180 / Math.PI);
   }
   renderGraph();
-  for (const l of graphLinks) l.c.setAttribute("cx", at(l.x).toFixed(2));
+  for (const l of graphLinks) setAttr(l.c, "cx", at(l.x).toFixed(2));
   for (const a of graphAxles) {
-    a.setAttribute("x1", at(130).toFixed(2));
-    a.setAttribute("x2", at(475).toFixed(2));
+    setAttr(a, "x1", at(130).toFixed(2));
+    setAttr(a, "x2", at(475).toFixed(2));
   }
 }
 
@@ -984,12 +1184,12 @@ function queueAbout() {
   requestAnimationFrame(() => { aboutQueued = false; updateAbout(); });
 }
 window.addEventListener("scroll", queueAbout, { passive: true });
-window.addEventListener("resize", () => { fitAbout(); queueAbout(); });
+onRefit(() => { fitAbout(); aboutDone = -1; queueAbout(); });
 reducedMotion.addEventListener?.("change", queueAbout);
 fitAbout();
 updateAbout();
 // text size is fitted by measuring, so redo it once the display font has loaded
-document.fonts?.ready.then(() => { fitAbout(); updateAbout(); });
+document.fonts?.ready.then(() => { fitAbout(); aboutDone = -1; updateAbout(); });
 
 // ---------- Work: cases open one after another ----------
 // The cases arrive closed. The first opens once its top scrolls above the middle of the
@@ -1028,6 +1228,13 @@ function stickStory() {
 new ResizeObserver(stickStory).observe(storySection);
 window.addEventListener("resize", stickStory);
 stickStory();
+// Phones: Work holds at its end the same way while My story comes up over it (styles.css)
+function stickWork() {
+  workSection.style.setProperty("--work-stick", `${Math.min(0, geo.vh - workSection.offsetHeight)}px`);
+}
+new ResizeObserver(stickWork).observe(workSection);
+window.addEventListener("resize", stickWork);
+stickWork();
 
 let storyFrom = null; // About's top (px) when its throw began
 function updateTosses() {
@@ -1041,6 +1248,8 @@ function updateTosses() {
   // thrown from wherever it is when it is allowed to show (normally the bottom of the
   // screen; higher up if you scrolled faster than the last case finished opening)
   const storyTop = storyTopOnScreen();
+  // phones: Work is held under My story (styles.css); once covered it is put away
+  workSection.style.visibility = calm() && storyTop <= 0 ? "hidden" : "";
   if (!storySection.classList.contains("is-ready") || storyTop >= H) storyFrom = H;
   else if (storyFrom === null || storyFrom === H) storyFrom = Math.min(H, Math.max(1, storyTop));
   const ts = clamp01((storyFrom - storyTop) / storyFrom);
@@ -1062,6 +1271,50 @@ cases.forEach((c) => {
   c.addEventListener("transitionend", done);
   c.addEventListener("transitioncancel", done);
 });
+// Opening or closing a case changes its layout in one step; then what moved (its media,
+// its text, the rule under it and the cases below) is slid from where it was, with
+// transforms the GPU runs on its own. (Animating the columns and heights laid the page
+// out and repainted the whole Work box on every frame.) The media grows from its top left
+// corner; on tablets, where it sits above the text, it is uncovered from the top.
+const CASE_MS = 800, CASE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+for (const c of cases) c.append(Object.assign(document.createElement("i"), { className: "case__rule" }));
+function setCaseOpen(c, open) {
+  if (c.classList.contains("is-open") === open) return;
+  casesChangedAt = performance.now();
+  if (reducedMotion.matches || calm() || !c.animate) { c.classList.toggle("is-open", open); return; }
+  const media = c.querySelector(".case__media"), body = c.querySelector(".case__body");
+  // each part, with the part it lies in (it moves by the rest). The results and the pill sit
+  // at the foot of the case, so they come down with its end. A slide still running (from
+  // the case before opening) carries on: the new one is added to it, so they stay in step.
+  const parts = [[media], [body], [c.querySelector(".case__more"), body], [c.querySelector(".case__rule")],
+    ...cases.slice(cases.indexOf(c) + 1).map((n) => [n])];
+  const was = parts.map(([el]) => el.getBoundingClientRect());
+  c.classList.toggle("is-open", open);
+  const anims = [];
+  const now = parts.map(([el]) => el.getBoundingClientRect());
+  const moved = (k) => [was[k].left - now[k].left, was[k].top - now[k].top];
+  parts.forEach(([el, inside], k) => {
+    const a = was[k], b = now[k];
+    const [px, py] = inside ? moved(parts.findIndex(([p]) => p === inside)) : [0, 0];
+    const dx = a.left - b.left - px, dy = a.top - b.top - py;
+    let from, to = { transform: "none" };
+    if (el === media) {
+      if (!open || b.width < 1 || b.height < 1) return; // closing: it fades as it goes
+      if (a.width < 1) from = { transform: `translate(${dx}px, ${dy}px) scale(0.001)` };
+      else if (a.height < 1) { from = { clipPath: "inset(0 0 100% 0)" }; to = { clipPath: "inset(0 0 0 0)" }; }
+      else if (Math.abs(a.width - b.width) > 0.5) from = { transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width}, ${a.height / b.height})` };
+      else return;
+    } else {
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+      from = { transform: `translate(${dx}px, ${dy}px)` };
+    }
+    anims.push(el.animate([from, to], { duration: CASE_MS, easing: CASE_EASE, composite: "add" }));
+  });
+  if (!anims.length) return;
+  casesMoving++;
+  Promise.all(anims.map((x) => x.finished.catch(() => {}))).then(() => { casesMoving = Math.max(0, casesMoving - 1); queueWork(); });
+}
+
 function storyReady() {
   return reducedMotion.matches || (casesMoving === 0 && performance.now() - casesChangedAt > 150 &&
     cases.every((c) => c.classList.contains("is-open")));
@@ -1078,7 +1331,7 @@ function updateWork() {
   const workTop = flowTop(workSection) - scrollTop;
   let openedAtEnd = false; // one case per pass at the end, so Work grows a step at a time
   // phones: every case is open from the start, nothing opens as you scroll
-  if (calm()) for (const c of cases) if (!c.classList.contains("is-open")) { c.classList.add("is-open"); casesChangedAt = performance.now(); }
+  if (calm()) for (const c of cases) setCaseOpen(c, true);
   if (!calm()) cases.forEach((c, i) => {
     const open = c.classList.contains("is-open");
     let want;
@@ -1092,7 +1345,7 @@ function updateWork() {
         (nearEnd || (open ? r.top <= -r.height * PREV_BACK : r.top <= -r.height * PREV_OFF));
       if (want && !open && nearEnd) openedAtEnd = true;
     }
-    if (want !== open) { c.classList.toggle("is-open", want); casesChangedAt = performance.now(); }
+    if (want !== open) setCaseOpen(c, want);
   });
   syncVideos();
   storySection?.classList.toggle("is-ready", storyReady());
@@ -1104,8 +1357,12 @@ function updateWork() {
   for (const link of [workLink, storyLink, articlesLink]) markLink(link, link === reached);
 }
 
-// videos: play only while their case is open and on screen (never with reduced motion)
-const caseVideos = cases.map((c) => ({ c, v: c.querySelector("[data-case-video]"), seen: false }));
+// videos: play only while their case is open and on screen (never with reduced motion).
+// Phones play one at a time, and a video well off the screen lets go of its file and
+// frames (they come back from the cache): phones have little memory, and Safari reloads
+// a page that uses too much.
+const caseVideos = cases.map((c) => ({ c, v: c.querySelector("[data-case-video]"), seen: false, near: false }));
+caseVideos.forEach((x) => { if (x.v) x.v.dataset.src = x.v.getAttribute("src"); });
 const videoSeen = new IntersectionObserver((entries) => {
   for (const e of entries) {
     const item = caseVideos.find((x) => x.c === e.target);
@@ -1113,11 +1370,28 @@ const videoSeen = new IntersectionObserver((entries) => {
   }
   syncVideos();
 }, { threshold: 0.15 });
-caseVideos.forEach((x) => x.v && videoSeen.observe(x.c));
+const videoNear = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    const item = caseVideos.find((x) => x.c === e.target);
+    if (item) item.near = e.isIntersecting;
+  }
+  syncVideos();
+}, { rootMargin: "100% 0px" });
+caseVideos.forEach((x) => { if (x.v) { videoSeen.observe(x.c); videoNear.observe(x.c); } });
 function syncVideos() {
-  for (const { c, v, seen } of caseVideos) {
+  let playing = 0;
+  for (const item of caseVideos) {
+    const { c, v, seen, near } = item;
     if (!v) continue;
-    const play = seen && c.classList.contains("is-open") && !reducedMotion.matches;
+    const play = seen && c.classList.contains("is-open") && !reducedMotion.matches && !(calm() && playing > 0);
+    if (play) playing++;
+    if (calm() && !near && v.getAttribute("src")) {
+      v.pause();
+      v.removeAttribute("src");
+      v.load(); // frees it
+      continue;
+    }
+    if (!v.getAttribute("src") && (near || !calm())) v.setAttribute("src", v.dataset.src);
     if (play && v.paused) v.play().catch(() => {});
     else if (!play && !v.paused) v.pause();
   }
@@ -1157,27 +1431,40 @@ const BREATH_SECONDS = 7; // one slow in-and-out of the gradient
 const BREATH_DEPTH = 0.16; // how far the gradient swings (as a power: 1 ± this)
 const BREATH_SCROLL = 0.004; // extra swing per unit of tape speed while scrolling
 
+// Drawn on a canvas (as SVG, each breath laid out and repainted 16 circles)
 const recSvg = document.querySelector("[data-story-grooves]");
-const recGrooves = []; // { el, r } — each groove one whole circle
-const REC_IN = (REC_GROOVES[REC_GROOVES.length - 1][0] + REC_GROOVES[REC_GROOVES.length - 1][1]) / 2;
-const REC_OUT = (REC_GROOVES[0][0] + REC_GROOVES[0][1]) / 2;
-if (recSvg) {
-  const p = (r, a) => `${(REC_C + r * Math.cos(a)).toFixed(2)} ${(REC_C + r * Math.sin(a)).toFixed(2)}`;
-  const add = (tag, attrs) => {
-    const el = document.createElementNS(SVG_NS, tag);
-    for (const k in attrs) el.setAttribute(k, attrs[k]);
-    recSvg.appendChild(el);
-    return el;
-  };
-  const circle = ([ri, ro]) => add("circle", { cx: REC_C, cy: REC_C, r: ((ri + ro) / 2).toFixed(2), stroke: "currentColor", "stroke-width": (ro - ri).toFixed(2) });
-  for (const g of REC_GROOVES) recGrooves.push({ el: circle(g), r: (g[0] + g[1]) / 2 });
-  REC_RINGS.forEach(circle);
-  // solid quarter bands, drawn last, over the grooves
-  REC_SOLIDS.forEach(([ri, ro, a0]) => {
-    const a1 = a0 + Math.PI / 2;
-    add("path", { d: `M ${p(ro, a0)} A ${ro} ${ro} 0 0 1 ${p(ro, a1)} L ${p(ri, a1)} A ${ri} ${ri} 0 0 0 ${p(ri, a0)} Z`, fill: "currentColor" });
-  });
+const recCtx = recSvg?.getContext("2d");
+const recGrooves = REC_GROOVES.map(([ri, ro]) => ({ r: (ri + ro) / 2, w: ro - ri, now: (ri + ro) / 2 }));
+const REC_IN = recGrooves[recGrooves.length - 1].r, REC_OUT = recGrooves[0].r;
+const recSolids = REC_SOLIDS.map(([ri, ro, a0]) => {
+  const p = new Path2D(), a1 = a0 + Math.PI / 2;
+  p.arc(REC_C, REC_C, ro, a0, a1);
+  p.arc(REC_C, REC_C, ri, a1, a0, true);
+  p.closePath();
+  return p;
+});
+let recColor = "#a1ff82";
+function drawRecord() {
+  if (!recCtx) return;
+  const k = recSvg.width / 482;
+  recCtx.setTransform(1, 0, 0, 1, 0, 0);
+  recCtx.clearRect(0, 0, recSvg.width, recSvg.height);
+  recCtx.setTransform(k, 0, 0, k, 0, 0);
+  recCtx.strokeStyle = recCtx.fillStyle = recColor;
+  const ring = (r, w) => { recCtx.lineWidth = w; recCtx.beginPath(); recCtx.arc(REC_C, REC_C, r, 0, 2 * Math.PI); recCtx.stroke(); };
+  for (const g of recGrooves) ring(g.now, g.w);
+  for (const [ri, ro] of REC_RINGS) ring((ri + ro) / 2, ro - ri);
+  for (const p of recSolids) recCtx.fill(p); // solid quarter bands, over the grooves
 }
+// drawn at its size on screen (CSS sizes it), at most 2 pixels per px
+function sizeRecord() {
+  if (!recSvg) return;
+  recColor = getComputedStyle(recSvg).color;
+  const px = Math.max(1, Math.round(recSvg.getBoundingClientRect().width * Math.min(2, window.devicePixelRatio || 1)));
+  if (Math.abs(recSvg.width - px) > 2) { recSvg.width = px; recSvg.height = px; }
+  drawRecord();
+}
+layoutListeners.push(sizeRecord);
 
 // gradient strength: each groove's place between the innermost and outermost is raised to
 // a power that swings around 1 (below 1: grooves crowd towards the edge and the gradient
@@ -1198,8 +1485,9 @@ function recTick(now) {
       recPower = power;
       for (const g of recGrooves) {
         const u = (g.r - REC_IN) / (REC_OUT - REC_IN);
-        g.el.setAttribute("r", (REC_IN + (REC_OUT - REC_IN) * Math.pow(u, power)).toFixed(2));
+        g.now = REC_IN + (REC_OUT - REC_IN) * Math.pow(u, power);
       }
+      drawRecord();
     }
   }
   recRaf = requestAnimationFrame(recTick);
@@ -1240,6 +1528,7 @@ function fitStory() {
   // the design's measure: 536px of text at 22px; never above 22px or below 16px
   set("--story-font", `${Math.max(16, Math.min(22, (colW * 22) / 536)).toFixed(1)}px`);
 }
+const fitStoryAndRecord = () => { fitStory(); sizeRecord(); };
 
 const LANDINGS = {
   "#work": () => flowTop(workSection) - frameTopScrolled(),
@@ -1290,9 +1579,9 @@ if (location.hash) history.replaceState(null, "", location.pathname + location.s
 window.scrollTo(0, 0);
 window.addEventListener("load", () => window.scrollTo(0, 0), { once: true });
 
-window.addEventListener("resize", fitStory);
-fitStory();
-document.fonts?.ready.then(fitStory);
+onRefit(fitStoryAndRecord);
+fitStoryAndRecord();
+document.fonts?.ready.then(fitStoryAndRecord);
 
 // ---------- Hover effects: shared pointer tracking ----------
 
@@ -1375,6 +1664,7 @@ function splitPlates(portrait) {
   let box = portrait.getBoundingClientRect();
   hoverEffect(portrait, 60,
     (dt) => {
+      portrait.classList.add("is-split"); // the three plates, while they move
       // distance from the cursor to the photo (0 inside it)
       const dx = Math.max(box.left - mouse.x, 0, mouse.x - box.right);
       const dy = Math.max(box.top - mouse.y, 0, mouse.y - box.bottom);
@@ -1386,7 +1676,7 @@ function splitPlates(portrait) {
       }
       return moving;
     },
-    () => { for (const p of plates) { p.x = p.y = p.vx = p.vy = 0; render(p); } },
+    () => { for (const p of plates) { p.x = p.y = p.vx = p.vy = 0; render(p); } portrait.classList.remove("is-split"); },
     () => { box = portrait.getBoundingClientRect(); });
 }
 
