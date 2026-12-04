@@ -148,30 +148,38 @@ body {
   display: block;
 }
 
+/* A box's pictures (grain, wear, print, light) are only fetched once it comes near the
+   screen (main.js, "Box textures"); until then it is plain. */
+.box:not(.is-near) *,
+.box:not(.is-near) *::before,
+.box:not(.is-near) *::after {
+  background-image: none !important;
+}
+
 /* Bends for dark board, and for bright board */
 .box--intro,
 .box--work {
-  --bend-top: url("/assets/box/dark-top.png");
-  --bend-left: url("/assets/box/dark-left.png");
-  --bend-right: url("/assets/box/dark-right.png");
-  --bend-bottom: url("/assets/box/dark-bottom.png");
-  --bend-tl: url("/assets/box/dark-tl.png");
+  --bend-top: url("/assets/box/dark-top.webp");
+  --bend-left: url("/assets/box/dark-left.webp");
+  --bend-right: url("/assets/box/dark-right.webp");
+  --bend-bottom: url("/assets/box/dark-bottom.webp");
+  --bend-tl: url("/assets/box/dark-tl.webp");
   --bend-tr: url("/assets/box/dark-tr.png");
   --bend-bl: url("/assets/box/dark-bl.png");
-  --bend-br: url("/assets/box/dark-br.png");
+  --bend-br: url("/assets/box/dark-br.webp");
 }
 
 .box--hero,
 .box--story,
 .box--articles {
-  --bend-top: url("/assets/box/bright-top.png");
-  --bend-left: url("/assets/box/bright-left.png");
-  --bend-right: url("/assets/box/bright-right.png");
-  --bend-bottom: url("/assets/box/bright-bottom.png");
-  --bend-tl: url("/assets/box/bright-tl.png");
+  --bend-top: url("/assets/box/bright-top.webp");
+  --bend-left: url("/assets/box/bright-left.webp");
+  --bend-right: url("/assets/box/bright-right.webp");
+  --bend-bottom: url("/assets/box/bright-bottom.webp");
+  --bend-tl: url("/assets/box/bright-tl.webp");
   --bend-tr: url("/assets/box/bright-tr.png");
   --bend-bl: url("/assets/box/bright-bl.png");
-  --bend-br: url("/assets/box/bright-br.png");
+  --bend-br: url("/assets/box/bright-br.webp");
 }
 
 /* --lit / --face / --dim: the lid from the lamp's corner to the far one; a matte print
@@ -284,13 +292,13 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("/assets/box/grain-lit.png") 0 calc(-1 * var(--band-top, 0px)) / var(--grain-tile);
+  background: url("/assets/box/grain-lit.webp") 0 calc(-1 * var(--band-top, 0px)) / var(--grain-tile);
   opacity: 0.5;
 }
 
 .box__grain {
   inset: 0;
-  background: url("/assets/box/grain.png") 0 0 / var(--grain-tile);
+  background: url("/assets/box/grain.webp") 0 0 / var(--grain-tile);
   opacity: var(--grain);
 }
 
@@ -299,7 +307,7 @@ body {
 .box__glints {
   inset: 0;
   height: min(100%, 130vh);
-  background: url("/assets/box/grain-lit.png") 0 0 / var(--grain-tile);
+  background: url("/assets/box/grain-lit.webp") 0 0 / var(--grain-tile);
   opacity: var(--glint);
   -webkit-mask-image: radial-gradient(95% 100% at 4% 0, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 100%);
   mask-image: radial-gradient(95% 100% at 4% 0, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 100%);
@@ -473,6 +481,16 @@ body {
   visibility: hidden;
   clip-path: circle(0px at 61px 50%);
   transition: clip-path 0.55s cubic-bezier(0.65, 0, 0.35, 1), visibility 0s linear 0.55s;
+}
+
+/* Touch screens: a solid bar. The frosted blur is redone every frame over what scrolls
+   under it, which is slow in Safari on iPhones and iPads. */
+@media (pointer: coarse) {
+  .chrome {
+    background-color: rgba(18, 18, 18, 0.96);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .chrome.is-compact {
@@ -964,11 +982,12 @@ html.is-loading .deck {
   will-change: transform;
 }
 
-/* Wide screens throw the boxes: each box, its shadow (which slides and fades in the air),
-   the hero (which sinks) and the shades are moved and faded on their own layers. Phones
-   don't throw, so they keep none of these: every layer costs memory, and too many made
-   iPhones reload the page. */
-@media (min-width: 701px) {
+/* Wide screens with a mouse or trackpad throw the boxes: each box, its shadow (which slides
+   and fades in the air), the hero (which sinks) and the shades are moved and faded on their
+   own layers. Phones and touch tablets (iPads) don't throw, so they keep none of these:
+   every layer costs memory, too many made iPhones reload the page, and iPads slowed right
+   down (55 layers, ~1 GB, against 21 without them). */
+@media (min-width: 701px) and (pointer: fine) {
   .stage,
   .about__sheet,
   .work,
@@ -984,8 +1003,8 @@ html.is-loading .deck {
   }
 }
 
-/* The 15 years box rises over the hero on phones too, with the scroll */
-@media (max-width: 700px) {
+/* The 15 years box rises over the hero on phones and tablets too, with the scroll */
+@media (max-width: 700px), (pointer: coarse) {
   .about__sheet {
     will-change: transform;
   }
@@ -3035,10 +3054,10 @@ html.is-loading .deck {
 
 }
 
-/* Phones: My story comes up over Work like every other card. Work scrolls to its end,
-   holds there (--work-stick, main.js) and My story slides over it, with no empty desk
-   between them. (Wide screens keep the gap: there About never covers Work.) */
-@media (max-width: 700px) {
+/* Phones and touch tablets: My story comes up over Work like every other card. Work
+   scrolls to its end, holds there (--work-stick, main.js) and My story slides over it, with
+   no empty desk between them. (Computers keep the gap: My story is thrown onto Work.) */
+@media (max-width: 700px), (pointer: coarse) {
   .work {
     position: sticky;
     top: var(--work-stick, 0px);
@@ -3049,11 +3068,11 @@ html.is-loading .deck {
   }
 }
 
-/* Phones: the lamp's light stays at the top of each box instead of following the screen
-   down a long one. Sticky, it put the grain, print and wear above it on layers of their
-   own, and phones are short of memory. (Its gradient ends in the box's colour, so the
-   rest of the box looks the same.) */
-@media (max-width: 700px) {
+/* Phones and touch tablets: the lamp's light stays at the top of each box instead of
+   following the screen down a long one. Sticky, it put the grain, print and wear above it
+   on layers of their own, and they are short of graphics memory. (Its gradient ends in the
+   box's colour, so the rest of the box looks the same.) */
+@media (max-width: 700px), (pointer: coarse) {
   .box .box__light {
     position: absolute;
     inset: 0 0 auto;

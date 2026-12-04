@@ -59,3 +59,4 @@ Object.keys(CARDS).filter((card) => card !== "canvas").forEach((card, i) => {
 writeFileSync(`${here}wear.css`, css);
 for (const d of LIBRARY) { const p = d.make(); for (const stock of ["green", "black", "white"]) save(`${here}specimens/${d.id}-${stock}.png`, p.render(stock), false); }
 console.log(`site total ${(total / 1024).toFixed(0)} KB`);
+await import("./webp.mjs"); // the site gets them as lossless WebP
