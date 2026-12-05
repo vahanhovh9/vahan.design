@@ -990,7 +990,6 @@ html.is-loading .deck {
 @media (min-width: 701px) and (pointer: fine) {
   .stage,
   .about__sheet,
-  .work,
   .story__sheet,
   .articles,
   .box__shadow {
@@ -1252,7 +1251,7 @@ html.is-loading .deck {
 .about {
   position: relative;
   z-index: 1;
-  height: 425vh; /* pinned for 3.25 screens: arrive, read, then Work is tossed on (main.js) */
+  height: 325vh; /* pinned for 2.25 screens: arrive, read; then it scrolls up and Work follows */
 }
 
 /* (always drawn: it waits below the screen, so it is ready before the first scroll) */
@@ -1424,14 +1423,15 @@ html.is-loading .deck {
    (label, title and one line) and opens when it scrolls up past the middle of the screen:
    the media grows in on the left and the text moves into a 342px column with the results
    at its foot (600 : 342 at 1440 wide). */
-/* Tossed onto the pinned 15 years box (it overlaps it by a screen, main.js). It never
-   stops: it scrolls right off the top, clear of About (see .story) */
+/* No box: the case studies sit straight on the black desk, with nothing round them, so
+   there is less to look at than the work. It follows the 15 years box up the screen,
+   with the scroll (no throw), and fills the box's width, without its padding. */
 .work {
   position: relative;
-  margin-top: -100vh;
   z-index: 1;
   scroll-margin-top: var(--frame-top-scrolled); /* the menu's Work link lands below the header */
-  padding: var(--card-top) calc(var(--frame-side) + var(--card-side)) var(--card-bottom) calc(var(--frame-left) + var(--card-side));
+  /* 60px more above it than the 15 years box leaves (30px), three times the gap */
+  padding: 60px var(--frame-side) 0 var(--frame-left);
   color: #fff;
 }
 
@@ -1692,7 +1692,7 @@ html.is-loading .deck {
 .story {
   position: relative;
   z-index: 1;
-  margin-top: 80vh;
+  margin-top: calc(80vh / 3); /* the empty desk after Work, before My story is thrown on (was 80vh) */
 }
 
 /* pinned while the sheet arrives; the spacer is how long it stays (main.js) */
@@ -3063,6 +3063,13 @@ html.is-loading .deck {
     top: var(--work-stick, 0px);
   }
 
+  /* phones leave 70px under the 15 years box: three times that above Work */
+  @media (max-width: 700px) {
+    .work {
+      padding-top: 140px;
+    }
+  }
+
   .story {
     margin-top: 0;
   }
@@ -3090,7 +3097,7 @@ html.is-tall .stage {
 }
 
 html.is-tall .about {
-  height: calc(425vh + 2 * var(--extra)); /* the hero's slide, then this box's */
+  height: calc(325vh + 2 * var(--extra)); /* the hero's slide, then this box's */
 }
 
 html.is-tall .about__pin {

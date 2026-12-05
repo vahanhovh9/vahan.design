@@ -1279,11 +1279,7 @@ stickWork();
 let storyFrom = null; // About's top (px) when its throw began
 function updateTosses() {
   const H = geo.vh, ft = frameTopScrolled();
-  // Work: lands when its top reaches the sheets' frame
-  const workTop = flowTop(workSection) - scrollTop; // without the toss
-  const tw = clamp01((H - workTop) / (H - ft));
-  tossBox(workSection, tw, H - ft, `40% ${(H - ft).toFixed(0)}px`);
-  setPart(aboutSheet, "--cover", calm() ? "0" : (HERO_SHADE * easeOutCubic(tw)).toFixed(3));
+  // Work isn't thrown: it has no box, and follows 15 years up the screen with the scroll
   // About: its sheet lands when the section's top reaches the top of the screen. It is
   // thrown from wherever it is when it is allowed to show (normally the bottom of the
   // screen; higher up if you scrolled faster than the last case finished opening)
