@@ -1431,8 +1431,8 @@ html.is-loading .deck {
   position: relative;
   z-index: 1;
   scroll-margin-top: var(--frame-top-scrolled); /* the menu's Work link lands below the header */
-  /* 60px more above it than the 15 years box leaves (30px), three times the gap */
-  padding: 60px var(--frame-side) 0 var(--frame-left);
+  /* with the 30px the 15 years box leaves under it, a 120px gap */
+  padding: 90px var(--frame-side) 0 var(--frame-left);
   color: #fff;
 }
 
@@ -1446,11 +1446,14 @@ html.is-loading .deck {
    under it and the cases below) from where it was. Animating the columns and heights
    instead laid out the page and repainted the whole Work box on every frame. */
 .case {
+  /* the gap between the media and the text; each case has the same space above and below,
+     between it and the rules */
+  --case-gap: var(--card-gutter);
   position: relative;
   display: grid;
   grid-template-columns: 0% minmax(0, 1fr); /* closed: the text has the whole row */
   column-gap: 0;
-  padding: 24px 0;
+  padding: var(--case-gap) 0;
 }
 
 /* the rule under a case (main.js adds it, so it can slide with the case's end) */
@@ -1470,7 +1473,7 @@ html.is-loading .deck {
 /* open: the media on columns 1–8, the text on 9–12 */
 .case.is-open {
   grid-template-columns: calc(8 * (100% + var(--card-gutter)) / 12 - var(--card-gutter)) minmax(0, 1fr);
-  column-gap: var(--card-gutter);
+  column-gap: var(--case-gap);
 }
 
 .case__media {
@@ -1581,17 +1584,38 @@ html.is-loading .deck {
 
 .case__title {
   margin: 0 0 4px;
-  font-size: 28px;
+  font-size: 24px; /* was 28px, 30px line */
   font-weight: var(--title-weight);
   letter-spacing: var(--title-spacing);
-  line-height: 30px;
+  line-height: 28px;
 }
 
 .case__desc {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px; /* was 18px, 1.2 line */
   font-weight: 400;
-  line-height: 1.2;
+  line-height: 1.4;
+}
+
+/* what each project is about: small pills, edged like the Results box */
+.case__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case__tags li {
+  padding: 2px 10px;
+  border: 1px solid #353535;
+  border-radius: 30px;
+  color: #a9a9a9;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
 }
 
 /* results and the pill: only in the open case, at the foot of the text column */
@@ -1608,17 +1632,18 @@ html.is-loading .deck {
   transition-delay: 0.25s;
 }
 
+/* Results (Figma: Group 17, 713:6674): a 1px #353535 frame, its title on a rule */
 .case__results {
   margin-top: 24px;
-  border: 0.5px solid var(--rule-on-dark);
+  border: 1px solid #353535;
 }
 
 .case__results-title {
   margin: 0;
   padding: 12px 19px;
-  border-bottom: 0.5px solid var(--rule-on-dark);
-  font-size: 15px;
-  font-weight: 500;
+  border-bottom: 1px solid #353535;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 20px;
 }
 
@@ -1626,8 +1651,9 @@ html.is-loading .deck {
 .case__result {
   margin: 0;
   padding: 10px 19px;
-  font-size: 20px;
-  line-height: 29px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 /* … or three figures, with a rule between them */
@@ -1640,20 +1666,27 @@ html.is-loading .deck {
   font-weight: 500;
 }
 
+.case__figures > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .case__figures > div:not(:last-child) {
-  padding-right: 10px;
-  border-right: 0.5px solid var(--rule-on-dark);
+  border-right: 1px solid #353535;
 }
 
 .case__figures dt {
-  font-size: 16px;
-  line-height: 19px;
+  color: #a9a9a9;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
 }
 
 .case__figures dd {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 22px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.44px;
   line-height: 35px;
 }
 
@@ -2257,13 +2290,13 @@ html.is-loading .deck {
 }
 
 .ink--years-driven {
-  left: -1.0882em;
+  left: 0.565em; /* centred under the word (was -1.0882em, from Figma) */
   top: 0.9513em;
   width: 2.8747em;
 }
 
 .ink--years-wow {
-  left: 2.9782em;
+  left: 4.4em; /* just past the word (was 2.9782em, over its end) */
   top: -0.3036em;
   width: 2.5357em;
 }
@@ -2387,14 +2420,8 @@ html.is-loading .deck {
 }
 
 /* 15 years: across the end of the black band, and under it */
-.ink--years-love {
-  left: calc(100% - 71px); /* 100px right of Figma, into the room the smiley left */
-  top: 62px;
-  width: 398px;
-}
-
 .ink--years-blah {
-  left: 173px;
+  left: 253px; /* 80px right of Figma (was 173px) */
   top: calc(100% - 27.5px);
   width: 245.5px;
 }
@@ -2496,7 +2523,6 @@ html.is-loading .deck {
 }
 
 /* Narrow or portrait layouts: the long notes have no room beside their object */
-.is-fluid .ink--years-love,
 .is-fluid .ink--years-blah,
 .is-fluid .ink--years-scroll,
 .is-fluid .ink--years-wow {
@@ -2700,6 +2726,7 @@ html.is-loading .deck {
   /* Work: one column; an open case shows its media above the text */
   .case,
   .case.is-open {
+    --case-gap: 16px;
     grid-template-columns: minmax(0, 1fr);
     column-gap: 0;
   }
@@ -2710,7 +2737,7 @@ html.is-loading .deck {
 
   .case.is-open .case__media {
     max-height: 80vw;
-    margin-bottom: 16px;
+    margin-bottom: var(--case-gap);
   }
 }
 
@@ -3034,15 +3061,6 @@ html.is-loading .deck {
     width: 42px;
   }
 
-  .case__title {
-    font-size: 22px;
-    line-height: 1.3;
-  }
-
-  .case__desc {
-    font-size: 16px;
-  }
-
   /* About sheet: the photo runs the full column width */
   .is-fluid .story__portrait {
     width: 100%;
@@ -3064,10 +3082,10 @@ html.is-loading .deck {
     top: var(--work-stick, 0px);
   }
 
-  /* phones leave 70px under the 15 years box: three times that above Work */
+  /* with the 70px phones leave under the 15 years box, a 96px gap */
   @media (max-width: 700px) {
     .work {
-      padding-top: 140px;
+      padding-top: 26px;
     }
   }
 
