@@ -1393,8 +1393,8 @@ function updateWork() {
   for (const link of [workLink, storyLink, articlesLink]) markLink(link, link === reached);
 }
 
-// videos: play only while their case is open and on screen (never with reduced motion).
-// Phones play one at a time, and a video well off the screen lets go of its file and
+// videos: only the one in focus plays, while its case is open and on screen (never with
+// reduced motion). On phones a video well off the screen also lets go of its file and
 // frames (they come back from the cache): phones have little memory, and Safari reloads
 // a page that uses too much.
 const caseVideos = cases.map((c) => ({ c, v: c.querySelector("[data-case-video]"), seen: false, near: false }));
@@ -1415,12 +1415,23 @@ const videoNear = new IntersectionObserver((entries) => {
 }, { rootMargin: "100% 0px" });
 caseVideos.forEach((x) => { if (x.v) { videoSeen.observe(x.c); videoNear.observe(x.c); } });
 function syncVideos() {
-  let playing = 0;
+  // only the video in focus plays: of the open ones on screen, the one whose middle is
+  // nearest the middle of the screen (only those on screen are measured)
+  let focus = null;
+  if (!reducedMotion.matches) {
+    let best = Infinity;
+    const mid = innerHeight / 2;
+    for (const item of caseVideos) {
+      if (!item.v || !item.seen || !item.c.classList.contains("is-open")) continue;
+      const r = item.v.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - mid);
+      if (d < best) { best = d; focus = item; }
+    }
+  }
   for (const item of caseVideos) {
-    const { c, v, seen, near } = item;
+    const { v, near } = item;
     if (!v) continue;
-    const play = seen && c.classList.contains("is-open") && !reducedMotion.matches && !(calm() && playing > 0);
-    if (play) playing++;
+    const play = item === focus;
     if (calm() && !near && v.getAttribute("src")) {
       v.pause();
       v.removeAttribute("src");
