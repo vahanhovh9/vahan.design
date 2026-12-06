@@ -105,22 +105,34 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------- Loading ----------
 // The welcome stays until the first screen is ready: the font, the hero's images and the
-// page's load. Its count follows what has loaded, but never runs ahead of time, so it is
-// on screen long enough to read (shorter on a second visit in the same session). Then it
-// slides up and the reels come in and spin up. With reduced motion it just goes.
+// textures of the hero's box and the desk. It doesn't wait for the rest of the page (the
+// other boxes' textures come as they near the screen, "Box textures" below). Its count
+// follows what has loaded, but never runs ahead of time, so it is on screen long enough to
+// read: on computers, that is; on phones and tablets it goes as soon as the hero is ready
+// (shorter still on a second visit in the same session). Then it slides up and the reels
+// come in and spin up. With reduced motion it just goes.
 const intro = document.querySelector("[data-intro]");
 if (intro) {
   const fill = intro.querySelector("[data-intro-fill]"), count = intro.querySelector("[data-intro-count]");
   let seen = false;
   try { seen = sessionStorage.getItem("vd-welcome") === "1"; sessionStorage.setItem("vd-welcome", "1"); } catch {}
-  const MIN = reducedMotion.matches ? 0 : seen ? 600 : 1800, MAX = 8000; // ms
+  const MIN = reducedMotion.matches ? 0 : touchScreen ? (seen ? 0 : 500) : seen ? 600 : 1800, MAX = 8000; // ms
   const start = performance.now();
-  const waits = [document.fonts?.ready ?? Promise.resolve(),
-    new Promise((res) => (document.readyState === "complete" ? res() : window.addEventListener("load", res, { once: true })))];
+  const loaded = (img) => new Promise((res) => { img.addEventListener("load", res, { once: true }); img.addEventListener("error", res, { once: true }); });
+  const waits = [document.fonts?.ready ?? Promise.resolve()];
   for (const img of document.querySelectorAll(".stage img")) {
     if (img.loading === "lazy" || img.complete) continue;
-    waits.push(new Promise((res) => { img.addEventListener("load", res, { once: true }); img.addEventListener("error", res, { once: true }); }));
+    waits.push(loaded(img));
   }
+  // the pictures the hero's box and the desk are printed with (CSS backgrounds)
+  const urls = new Set();
+  for (const el of [document.querySelector(".desk"), ...document.querySelectorAll(".box--hero, .box--hero *")]) {
+    if (!el) continue;
+    for (const pseudo of [null, "::before", "::after"]) {
+      for (const m of getComputedStyle(el, pseudo).backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)) urls.add(m[1]);
+    }
+  }
+  for (const url of urls) { const img = new Image(); img.src = url; if (!img.complete) waits.push(loaded(img)); }
   let done = 0, shown = 0, finished = false;
   for (const w of waits) w.then(() => { done++; });
   const finish = () => {
@@ -147,7 +159,7 @@ if (intro) {
     const t = now - start;
     const loadedPart = done / waits.length, timePart = MIN ? Math.min(1, t / MIN) : 1;
     const want = Math.min(loadedPart, 1 - (1 - timePart) ** 2);
-    shown += (want - shown) * 0.12;
+    shown += (want - shown) * (touchScreen ? 0.25 : 0.12);
     fill.style.setProperty("--p", shown.toFixed(4));
     count.textContent = `${Math.round(shown * 100)}%`;
     if ((done === waits.length && t >= MIN && shown > 0.985) || t > MAX) finish();
@@ -156,21 +168,43 @@ if (intro) {
   requestAnimationFrame(step);
 } else {
   document.documentElement.classList.remove("is-loading");
+  setTimeout(warmUp); // once the rest of this file has run
 }
 
 // Once the welcome has gone, the pictures further down are fetched in the background, a few
 // at a time when the browser is idle, so they are there before you scroll to them (not
 // with Data Saver on or on a 2G connection: then they load as they come near)
 function warmUp() {
+  watchBoxes();
   const net = navigator.connection;
   if (net?.saveData || /2g/.test(net?.effectiveType || "")) return;
   const imgs = [...document.querySelectorAll("img[loading=\"lazy\"]")];
   const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 300));
   const next = () => {
+    // the next box's textures, then a few pictures
+    const box = document.querySelector(".box:not(.is-near)");
+    if (box) nearBox(box);
     for (const img of imgs.splice(0, 4)) img.loading = "eager";
-    if (imgs.length) idle(next);
+    if (imgs.length || box) idle(next);
   };
   idle(next);
+}
+
+// ---------- Box textures ----------
+// Each box's grain, light, wear and print are CSS pictures, about 1 MB for the whole page.
+// They are held back (styles.css: .box:not(.is-near)) until the box comes within two
+// screens, so the first screen only waits for the hero's. Boxes are only watched once the
+// site is on screen (from warmUp), so nothing competes with the hero while it loads;
+// warmUp() then fetches the rest when the browser is idle.
+function nearBox(box) {
+  box.classList.add("is-near");
+  nearWatch.unobserve(box);
+}
+const nearWatch = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) nearBox(e.target);
+}, { rootMargin: "200% 0px" });
+function watchBoxes() {
+  for (const box of document.querySelectorAll(".box:not(.is-near)")) nearWatch.observe(box);
 }
 
 // the reels come in turning, as if the deck has just started
@@ -925,8 +959,11 @@ function setPart(el, name, value) {
   }
 }
 
-// Phones: no throwing. Each card just slides up over the one before it with the scroll.
-const calm = () => deckMobile.matches;
+// Phones and touch tablets: no throwing. Each card just slides up over the one before it
+// with the scroll, the Work cases are open from the start, and one video plays at a time.
+// (Tablets have the room, but not the graphics memory: thrown, every box was seven
+// layers the size of the box. styles.css keeps their layers to the phones' few.)
+const calm = () => deckMobile.matches || touchScreen;
 
 function tossBox(el, t, dist, origin) {
   if (reducedMotion.matches || calm() || t <= 0 || t >= 1) {
@@ -1242,11 +1279,7 @@ stickWork();
 let storyFrom = null; // About's top (px) when its throw began
 function updateTosses() {
   const H = geo.vh, ft = frameTopScrolled();
-  // Work: lands when its top reaches the sheets' frame
-  const workTop = flowTop(workSection) - scrollTop; // without the toss
-  const tw = clamp01((H - workTop) / (H - ft));
-  tossBox(workSection, tw, H - ft, `40% ${(H - ft).toFixed(0)}px`);
-  setPart(aboutSheet, "--cover", calm() ? "0" : (HERO_SHADE * easeOutCubic(tw)).toFixed(3));
+  // Work isn't thrown: it has no box, and follows 15 years up the screen with the scroll
   // About: its sheet lands when the section's top reaches the top of the screen. It is
   // thrown from wherever it is when it is allowed to show (normally the bottom of the
   // screen; higher up if you scrolled faster than the last case finished opening)
@@ -1360,8 +1393,8 @@ function updateWork() {
   for (const link of [workLink, storyLink, articlesLink]) markLink(link, link === reached);
 }
 
-// videos: play only while their case is open and on screen (never with reduced motion).
-// Phones play one at a time, and a video well off the screen lets go of its file and
+// videos: only the one in focus plays, while its case is open and on screen (never with
+// reduced motion). On phones a video well off the screen also lets go of its file and
 // frames (they come back from the cache): phones have little memory, and Safari reloads
 // a page that uses too much.
 const caseVideos = cases.map((c) => ({ c, v: c.querySelector("[data-case-video]"), seen: false, near: false }));
@@ -1382,12 +1415,23 @@ const videoNear = new IntersectionObserver((entries) => {
 }, { rootMargin: "100% 0px" });
 caseVideos.forEach((x) => { if (x.v) { videoSeen.observe(x.c); videoNear.observe(x.c); } });
 function syncVideos() {
-  let playing = 0;
+  // only the video in focus plays: of the open ones on screen, the one whose middle is
+  // nearest the middle of the screen (only those on screen are measured)
+  let focus = null;
+  if (!reducedMotion.matches) {
+    let best = Infinity;
+    const mid = innerHeight / 2;
+    for (const item of caseVideos) {
+      if (!item.v || !item.seen || !item.c.classList.contains("is-open")) continue;
+      const r = item.v.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - mid);
+      if (d < best) { best = d; focus = item; }
+    }
+  }
   for (const item of caseVideos) {
-    const { c, v, seen, near } = item;
+    const { v, near } = item;
     if (!v) continue;
-    const play = seen && c.classList.contains("is-open") && !reducedMotion.matches && !(calm() && playing > 0);
-    if (play) playing++;
+    const play = item === focus;
     if (calm() && !near && v.getAttribute("src")) {
       v.pause();
       v.removeAttribute("src");

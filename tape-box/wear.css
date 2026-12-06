@@ -3,101 +3,101 @@
 /* The surface the boxes are thrown on: flat and near black, scuffed and scratched in the margins around them. */
 .wear--canvas {
   background:
-    url("/assets/box/canvas-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-scratch-top.png") 24% 0 / calc(360px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-scratch-left.png") 0 34% / calc(90px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-rub-left.png") 0 74% / calc(90px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-nicks.png") 84% 0 / calc(420px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-right.png") 100% 58% / calc(30px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/canvas-bottom.png") 38% 100% / calc(420px * var(--wear-scale, 1)) auto no-repeat;
+    url("/assets/box/canvas-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-scratch-top.webp") 24% 0 / calc(360px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-scratch-left.webp") 0 34% / calc(90px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-rub-left.webp") 0 74% / calc(90px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-nicks.webp") 84% 0 / calc(420px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-right.webp") 100% 58% / calc(30px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/canvas-bottom.webp") 38% 100% / calc(420px * var(--wear-scale, 1)) auto no-repeat;
 }
 
 /* The favourite. Out on the desk every day: worn at the top left where a thumb opens it, chipped along the sides, its bottom right corner creased. The face is clean. */
 .wear--hero {
   background:
-    url("/assets/box/hero-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/hero-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/hero-bl.png") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/hero-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/hero-left.png") 0 48% / calc(30px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/hero-right.png") 100% 36% / calc(30px * var(--wear-scale, 1)) auto no-repeat;
+    url("/assets/box/hero-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/hero-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/hero-bl.webp") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/hero-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/hero-left.webp") 0 48% / calc(30px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/hero-right.webp") 100% 36% / calc(30px * var(--wear-scale, 1)) auto no-repeat;
 }
 
 /* The one that was dropped. Its top right corner is crushed, and the reel has pressed a ring up through the lid. */
 .wear--intro {
   background:
-    url("/assets/box/intro-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-bl.png") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-bottom.png") 62% 100% / calc(420px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-scratch.png") 78% 90% / calc(260px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-ring.png") 64% 46% / calc(560px * var(--wear-scale, 1)) auto no-repeat;
+    url("/assets/box/intro-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-bl.webp") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-bottom.webp") 62% 100% / calc(420px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-scratch.webp") 78% 90% / calc(260px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-ring.webp") 64% 46% / calc(560px * var(--wear-scale, 1)) auto no-repeat;
 }
 
 @media (max-width: 700px) {
   .wear--intro {
     background:
-    url("/assets/box/intro-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-bl.png") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/intro-bottom.png") 62% 100% / calc(420px * var(--wear-scale, 1)) auto no-repeat;
+    url("/assets/box/intro-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-bl.webp") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/intro-bottom.webp") 62% 100% / calc(420px * var(--wear-scale, 1)) auto no-repeat;
   }
 }
 
 /* The archive copy. Pulled off the shelf for years: scraped along the top, frayed down the right side, scuffed wherever it was gripped. */
 .wear--work {
   background:
-    url("/assets/box/work-top.png") 34% 0 / calc(520px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-bl.png") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-top.webp") 34% 0 / calc(520px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-bl.webp") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
     url("/assets/box/work-fray.png") 100% 380px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-rub.png") 0 640px / calc(150px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-left.png") 0 1240px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-right.png") 100% 1720px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-rub.webp") 0 640px / calc(150px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-left.webp") 0 1240px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-right.webp") 100% 1720px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
     url("/assets/box/work-crease.png") 100% 1080px / calc(360px * var(--wear-scale, 1)) auto no-repeat;
 }
 
 @media (max-width: 700px) {
   .wear--work {
     background:
-    url("/assets/box/work-top.png") 34% 0 / calc(520px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-bl.png") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-top.webp") 34% 0 / calc(520px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-bl.webp") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
     url("/assets/box/work-fray.png") 100% 380px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-rub.png") 0 640px / calc(150px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-left.png") 0 1240px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/work-right.png") 100% 1720px / calc(30px * var(--wear-scale, 1)) auto no-repeat;
+    url("/assets/box/work-rub.webp") 0 640px / calc(150px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-left.webp") 0 1240px / calc(30px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/work-right.webp") 100% 1720px / calc(30px * var(--wear-scale, 1)) auto no-repeat;
   }
 }
 
 /* The oldest. Its folds are frayed and chipped and its bottom left corner is creased. The face is clean. */
 .wear--story {
   background:
-    url("/assets/box/story-bl.png") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/story-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/story-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/story-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/story-top.png") 30% 0 / calc(420px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/story-left.png") 0 34% / calc(30px * var(--wear-scale, 1)) auto no-repeat;
+    url("/assets/box/story-bl.webp") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/story-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/story-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/story-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/story-top.webp") 30% 0 / calc(420px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/story-left.webp") 0 34% / calc(30px * var(--wear-scale, 1)) auto no-repeat;
 }
 
 /* The one lent to friends. Rubbed at the top right where it was pulled out, its bottom left corner bumped. The face is clean. */
 .wear--articles {
   background:
-    url("/assets/box/articles-tr.png") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/articles-tl.png") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/articles-bl.png") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/articles-br.png") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/articles-top.png") 64% 0 / calc(420px * var(--wear-scale, 1)) auto no-repeat,
-    url("/assets/box/articles-right.png") 100% 58% / calc(30px * var(--wear-scale, 1)) auto no-repeat;
+    url("/assets/box/articles-tr.webp") 100% 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/articles-tl.webp") 0 0 / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/articles-bl.webp") 0 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/articles-br.webp") 100% 100% / calc(200px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/articles-top.webp") 64% 0 / calc(420px * var(--wear-scale, 1)) auto no-repeat,
+    url("/assets/box/articles-right.webp") 100% 58% / calc(30px * var(--wear-scale, 1)) auto no-repeat;
 }
 
 /* Each box's outline: board is never quite straight, and the sides draw in towards the foot */
