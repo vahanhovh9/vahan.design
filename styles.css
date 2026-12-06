@@ -1213,7 +1213,8 @@ html.is-loading .deck {
   font-weight: 700;
   letter-spacing: -0.02em;
   text-anchor: middle;
-  dominant-baseline: central;
+  /* centred with y="3.5" in index.html, not dominant-baseline: Safari doesn't pass that on
+     to the .design tspan, which then sat higher than "vahan" */
 }
 
 .deck__label-dot {

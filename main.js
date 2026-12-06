@@ -97,6 +97,7 @@ const reels = ["top", "bottom"].map((name, i) => {
     sheen: deck.querySelector(`#glass-sheen-${name}`),
     angle: 0, // the bottom reel starts with its BASF label upright
     radius: name === "top" ? R_EMPTY : R_FULL,
+    drawR: name === "top" ? R_EMPTY : R_FULL, // the radius the pack is drawn at (updatePacks)
     y: 0,
   };
 });
@@ -141,6 +142,7 @@ if (intro) {
     fill.style.setProperty("--p", "1");
     count.textContent = "100%";
     const go = () => {
+      refreshDeck(); // laid out again at the screen's final size, before the reels come in
       document.documentElement.classList.remove("is-loading");
       intro.setAttribute("aria-hidden", "true");
       intro.remove();
@@ -277,18 +279,24 @@ function scrollProgress() {
 // and scaled in CSS), so its length runs along the screen's width instead of its height.
 const deckMobile = window.matchMedia("(max-width: 700px)");
 const DECK_MOBILE_SCALE = 0.5;
-let deckWidth = window.innerWidth; // read on resize only (reading it every frame lays the page out)
-window.addEventListener("resize", () => { deckWidth = window.innerWidth; });
+const DECK_W = 108; // the deck's width (styles.css .deck)
+// The deck is drawn at an explicit size in px, with a viewBox of the same numbers, so it is
+// never scaled to fit: when the viewBox was built from older numbers than the deck's CSS size
+// (phones' toolbars change the screen's size as the page loads), the reels came up small
+// until the first scroll laid the deck out again. It is laid out whenever the screen's size
+// may have changed, and once more as the welcome leaves.
+let deckH = 0;
 function deckLength() {
-  return deckMobile.matches ? deckWidth / DECK_MOBILE_SCALE : geo.vh;
+  return deckMobile.matches ? window.innerWidth / DECK_MOBILE_SCALE : window.innerHeight;
 }
 
 function layout() {
-  const h = deckLength();
-  deck.style.height = deckMobile.matches ? `${h}px` : "";
+  const h = (deckH = deckLength());
+  deck.style.width = `${DECK_W}px`;
+  deck.style.height = `${h}px`;
   reels[0].y = REEL_INSET;
   reels[1].y = h - REEL_INSET - REEL_SIZE;
-  deck.setAttribute("viewBox", `0 0 ${deck.clientWidth} ${h}`);
+  deck.setAttribute("viewBox", `0 0 ${DECK_W} ${h}`);
   picker.setAttribute("transform", `translate(0 ${(h / 2).toFixed(2)})`);
   const ys = rollerYs(h);
   rollers.forEach((r, i) => r.setAttribute("transform", `translate(${ROLLER_X} ${ys[i].toFixed(2)})`));
@@ -346,15 +354,21 @@ function updatePacks() {
   const top = Math.sqrt(R_EMPTY ** 2 + p * (R_FULL ** 2 - R_EMPTY ** 2));
   reels[0].radius = top;
   reels[1].radius = Math.sqrt(TAPE_AREA - top ** 2);
+  // The packs and the tape's run to them are drawn in steps of 1/8 screen px. The packs
+  // change a little every frame while the page scrolls, and redrawing them (and with them
+  // the whole tape) each time made phones redraw the whole deck every frame: in these
+  // steps most frames only redraw the turning reels. (reel.radius stays exact: it sets how
+  // fast the reels turn.)
+  const step = deckMobile.matches ? 0.25 : 0.125;
   for (const reel of reels) {
-    const r = reel.radius.toFixed(3);
-    setAttr(reel.disc, "r", r);
+    reel.drawR = Math.round(reel.radius / step) * step;
+    setAttr(reel.disc, "r", reel.drawR.toFixed(3));
     // once the green leader is wound on, it is the outermost wraps of the top pack
     const wrap = reel === reels[0] ? runout : 0;
     setAttr(reel.rim, "stroke", wrap ? LEADER_COLOR : PACK_RIM);
     setAttr(reel.rim, "stroke-width", (0.5 + 1.7 * wrap).toFixed(2));
-    setAttr(reel.rim, "r", (reel.radius - 0.25 - 0.85 * wrap).toFixed(3));
-    for (const l of reel.lines) setAttr(l.el, "visibility", l.r < reel.radius - 0.4 ? "visible" : "hidden");
+    setAttr(reel.rim, "r", (reel.drawR - 0.25 - 0.85 * wrap).toFixed(3));
+    for (const l of reel.lines) setAttr(l.el, "visibility", l.r < reel.drawR - 0.4 ? "visible" : "hidden");
   }
   // the green leaders on the reels: the start one grows on the top reel as it winds on;
   // the end one is on the BASF reel's hub until it comes off into the run
@@ -411,12 +425,12 @@ function arcPoints(c, r, a0, a1) {
 function tapeRun() {
   const [a, b] = reels;
   const [dx, dy] = glassDown();
-  const cx = REEL_LEFT + CENTER + dx * PACK_DEPTH, [y1, y2] = rollerYs(deckLength());
+  const cx = REEL_LEFT + CENTER + dx * PACK_DEPTH, [y1, y2] = rollerYs(deckH);
   const r1 = [ROLLER_X, y1], r2 = [ROLLER_X, y2];
   // the tape meets each pack as its outer wrap: its edge flush with the pack's, not half its
   // width sticking out past it
-  const [t1, onR1, n1] = leftTangent([cx, a.y + CENTER + dy * PACK_DEPTH], a.radius - TAPE_HALF, r1, ROLLER_R);
-  const [onR2, t2, n2] = leftTangent(r2, ROLLER_R, [cx, b.y + CENTER + dy * PACK_DEPTH], b.radius - TAPE_HALF);
+  const [t1, onR1, n1] = leftTangent([cx, a.y + CENTER + dy * PACK_DEPTH], a.drawR - TAPE_HALF, r1, ROLLER_R);
+  const [onR2, t2, n2] = leftTangent(r2, ROLLER_R, [cx, b.y + CENTER + dy * PACK_DEPTH], b.drawR - TAPE_HALF);
   return [t1, onR1, ...arcPoints(r1, ROLLER_R, n1, Math.PI), ...arcPoints(r2, ROLLER_R, Math.PI, n2), t2];
 }
 
@@ -626,11 +640,17 @@ function start() {
 }
 
 window.addEventListener("scroll", start, { passive: true });
-window.addEventListener("resize", () => {
+function refreshDeck() {
   layout();
   updatePacks();
   updateTape();
-});
+}
+window.addEventListener("resize", refreshDeck);
+// (Safari changes the visible area without a window resize as its toolbars show or hide,
+// and on a page brought back from the back/forward cache)
+window.visualViewport?.addEventListener("resize", refreshDeck);
+window.addEventListener("orientationchange", refreshDeck);
+window.addEventListener("pageshow", refreshDeck);
 
 layout();
 updatePacks();
