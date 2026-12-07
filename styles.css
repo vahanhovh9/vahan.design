@@ -2461,7 +2461,7 @@ html.is-loading .deck {
 
 /* beside the first and second publication */
 .ink--art-publication {
-  left: -256.5px;
+  left: -196px; /* on the card's margin (at -256.5px, from Figma, it ran off the card's edge at 1366–1440) */
   top: 10px;
   width: 132.5px;
 }
