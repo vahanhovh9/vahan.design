@@ -1150,13 +1150,28 @@ const graphAxles = { x1: 130, x2: 475 };
 // The graph is drawn on a canvas. The SVG in the page is only where its shapes are read
 // from: as SVG, all ~90 of them were laid out and painted again on every frame of scroll,
 // which phones couldn't keep up with.
+// Phones and touch tablets (same query as styles.css) draw nothing: each reel is a picture
+// (assets/graph, made from this SVG) slid and turned with CSS, and the SVG keeps only
+// the axle and the links between the reels, which are set as attributes.
+const graphPictures = matchMedia("(max-width: 700px), (pointer: coarse)");
+for (const img of graph.querySelectorAll("[data-reel-img]")) {
+  const r = graphReels.find((x) => x.cx === +img.dataset.reelImg);
+  if (r) r.img = img;
+}
+const graphAxleLines = [...graph.querySelectorAll("[data-axle-line]")];
 const GRAPH_PAD = 80; // SVG units of canvas round the viewBox: reels and pushed particles reach past it
 const graphCanvas = document.createElement("canvas");
 graphCanvas.className = "reel-graph__canvas";
 graphCanvas.setAttribute("aria-hidden", "true");
 graph.append(graphCanvas);
-graphSvg.style.display = "none";
 const graphCtx = graphCanvas.getContext("2d");
+if (graphPictures.matches) graphCanvas.width = graphCanvas.height = 0;
+function graphMode() {
+  graphRes = 0;
+  if (graphPictures.matches) graphCanvas.width = graphCanvas.height = 0; // no canvas memory
+  sizeGraphCanvas();
+}
+graphPictures.addEventListener?.("change", graphMode);
 const graphShapes = [...graphSvg.querySelectorAll("line, circle, path")].map((el) => {
   const n = (name, d) => (el.hasAttribute(name) ? +el.getAttribute(name) : d);
   const reelG = el.closest("[data-graph-reel]");
@@ -1175,6 +1190,8 @@ let graphRes = 0; // canvas px per SVG unit
 
 // sized to the graph's place on screen (called by the layout)
 function sizeGraphCanvas() {
+  graph.classList.toggle("is-drawn", !graphPictures.matches);
+  if (graphPictures.matches) { renderGraph(); return; }
   const res = Math.min(graphK * Math.min(devicePixelRatio || 1, 3), 4);
   if (Math.abs(res - graphRes) < 0.01) return;
   graphRes = res;
@@ -1186,11 +1203,25 @@ function sizeGraphCanvas() {
 // SVG offset from a screen offset: the graph is scaled, and turned 90° clockwise on wide
 // screens (lying flat on narrow ones)
 function renderGraph() {
+  if (graphPictures.matches) {
+    const k = graphScale();
+    for (const r of graphReels) {
+      if (!r.img) continue;
+      const dx = r.x - r.cx + (graphUpright ? r.oy : r.ox) / k, dy = (graphUpright ? -r.ox : r.oy) / k;
+      r.img.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) rotate(${r.angle.toFixed(2)}deg)`;
+    }
+    for (const l of graphLinks) setAttr(l.c, "cx", l.at.toFixed(2));
+    for (const a of graphAxleLines) {
+      setAttr(a, "x1", graphAxles.x1.toFixed(2));
+      setAttr(a, "x2", graphAxles.x2.toFixed(2));
+    }
+    return;
+  }
   if (!graphRes) return;
   const k = graphScale(), c = graphCtx;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
-  let inReel = null;
+  let inReel; // (undefined, so the first shapes, the axle and links, get the scale too)
   for (const s of graphShapes) {
     if (s.reel !== inReel) {
       inReel = s.reel;
