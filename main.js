@@ -649,13 +649,18 @@ function tick(now) {
   // Ease towards the scroll speed; when scrolling stops this decays (coasting).
   tapeSpeed += (targetSpeed - tapeSpeed) * (1 - Math.exp(-dt / SMOOTHING_SECONDS));
 
-  const ending = updateTapeEnd(dt);
-  updatePacks();
-  updateTape();
+  // phones and touch tablets only turn the reels while scrolling; the packs and the tape
+  // are set once the scroll stops (settleDeck)
+  const lite = deckStill();
+  const ending = lite ? false : updateTapeEnd(dt);
+  if (!lite) {
+    updatePacks();
+    updateTape();
+  }
 
   if (!reducedMotion.matches) {
     // the tape past the rollers (none once it has run out and the reels spin free)
-    moveTape(tapeSpeed * (1 - loose) * dt);
+    if (!lite) moveTape(tapeSpeed * (1 - loose) * dt);
     // Tape leaves both reels on their left side, so scrolling down spins both clockwise.
     reels.forEach((reel, i) => {
       const driven = (tapeSpeed / reel.radius) * (180 / Math.PI);
@@ -673,14 +678,12 @@ function tick(now) {
   }
 }
 
-// Phones and touch tablets: the deck stands still while you scroll (it was the last thing
-// redrawn on every frame). Once the scroll stops, the tape packs (and the tape's end, at
-// the foot of the page) are set to where the page is, in one go.
+// Phones and touch tablets: while you scroll only the two reels turn (and coast to a stop);
+// the tape and its packs, the costly part to redraw, stand still. Once the scroll stops,
+// the packs (and the tape's end, at the foot of the page) are set to where the page is.
 const deckStill = () => deckMobile.matches || touchScreen;
 let settleTimer = 0;
 function settleDeck() {
-  lastScrollY = scrollTop;
-  tapeSpeed = 0;
   updateTapeEnd(10); // (a long step: straight to where it would end up)
   updatePacks();
   updateTape();
@@ -690,11 +693,11 @@ function start() {
   if (deckStill()) {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(settleDeck, 120);
-    return;
+  } else {
+    // keep the tape packs in step with the scroll position even if the loop is idle
+    updatePacks();
+    updateTape();
   }
-  // keep the tape packs in step with the scroll position even if the loop is idle
-  updatePacks();
-  updateTape();
   if (!rafId) rafId = requestAnimationFrame(tick);
 }
 
@@ -1136,6 +1139,10 @@ function setAboutNative() {
   const on = aboutNative();
   document.documentElement.classList.toggle("is-native-about", on);
   document.documentElement.style.setProperty("--fit-h", `${fittedH}px`);
+  // the space under the box, read once (it includes the home bar's safe area, which Safari
+  // changes as its toolbar shows or hides)
+  document.documentElement.style.removeProperty("--fit-bottom");
+  if (on) document.documentElement.style.setProperty("--fit-bottom", getComputedStyle(aboutSheet).bottom);
   if (on) {
     // nothing script-moved is left over from another layout
     for (const el of [stage, aboutSheet]) { el.style.transform = ""; el.style.opacity = ""; }

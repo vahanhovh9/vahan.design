@@ -1027,7 +1027,14 @@ html.is-native-about .about__pin {
 html.is-native-about .stage {
   z-index: 0;
   bottom: auto;
-  height: calc(var(--fit-h, 100svh) - var(--frame-top) - var(--frame-bottom));
+  height: calc(var(--fit-h, 100svh) - var(--frame-top) - var(--fit-bottom, var(--frame-bottom)));
+}
+
+/* The space under the box is fixed at the last refit too (--fit-bottom, main.js). On
+   iPhones --frame-bottom includes the home bar's safe area, which Safari reports as 34px
+   while its toolbar is hidden and 0 while it shows, so the box's foot jumped mid-scroll. */
+html.is-native-about .about__sheet {
+  bottom: var(--fit-bottom, var(--frame-bottom));
 }
 
 /* The 15 years box on phones and tablets: no grain and no glints (nor the lit grain on
