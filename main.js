@@ -106,18 +106,20 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------- Loading ----------
 // The welcome stays until the first screen is ready: the font, the hero's images and the
-// textures of the hero's box and the desk. It doesn't wait for the rest of the page (the
-// other boxes' textures come as they near the screen, "Box textures" below). Its count
-// follows what has loaded, but never runs ahead of time, so it is on screen long enough to
-// read: on computers, that is; on phones and tablets it goes as soon as the hero is ready
-// (shorter still on a second visit in the same session). Then it slides up and the reels
-// come in and spin up. With reduced motion it just goes.
+// textures of the hero's box and the desk. On computers it doesn't wait for the rest of the
+// page (the other boxes' textures come as they near the screen, "Box textures" below). On
+// phones and tablets it also waits for every other picture this layout shows, the box
+// textures and the video posters, so nothing arrives while you scroll (they are only
+// fetched here; each box still applies its textures as it comes near). The videos are not
+// waited for. Its count follows what has loaded, but never runs ahead of time, so it is on
+// screen long enough to read (shorter on a second visit in the same session). Then it slides
+// up and the reels come in and spin up. With reduced motion it just goes.
 const intro = document.querySelector("[data-intro]");
 if (intro) {
   const fill = intro.querySelector("[data-intro-fill]"), count = intro.querySelector("[data-intro-count]");
   let seen = false;
   try { seen = sessionStorage.getItem("vd-welcome") === "1"; sessionStorage.setItem("vd-welcome", "1"); } catch {}
-  const MIN = reducedMotion.matches ? 0 : touchScreen ? (seen ? 0 : 500) : seen ? 600 : 1800, MAX = 8000; // ms
+  const MIN = reducedMotion.matches ? 0 : touchScreen ? (seen ? 0 : 500) : seen ? 600 : 1800, MAX = touchScreen ? 15000 : 8000; // ms
   const start = performance.now();
   const loaded = (img) => new Promise((res) => { img.addEventListener("load", res, { once: true }); img.addEventListener("error", res, { once: true }); });
   const waits = [document.fonts?.ready ?? Promise.resolve()];
@@ -132,6 +134,13 @@ if (intro) {
     for (const pseudo of [null, "::before", "::after"]) {
       for (const m of getComputedStyle(el, pseudo).backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)) urls.add(m[1]);
     }
+  }
+  if (touchScreen) {
+    for (const img of document.querySelectorAll("img[loading=\"lazy\"]")) {
+      if (img.getClientRects().length) urls.add(img.currentSrc || img.src); // skips notes hidden at this size
+    }
+    for (const v of document.querySelectorAll("video[poster]")) urls.add(v.poster);
+    for (const url of cssPictures()) urls.add(url);
   }
   for (const url of urls) { const img = new Image(); img.src = url; if (!img.complete) waits.push(loaded(img)); }
   let done = 0, shown = 0, finished = false;
@@ -176,11 +185,33 @@ if (intro) {
 // Once the welcome has gone, the pictures further down are fetched in the background, a few
 // at a time when the browser is idle, so they are there before you scroll to them (not
 // with Data Saver on or on a 2G connection: then they load as they come near)
+// every picture the style sheets use in rules that apply at this screen size (rules inside
+// media queries that don't match are skipped)
+function cssPictures() {
+  const out = new Set();
+  const walk = (rules, base) => {
+    for (const r of rules) {
+      if (r instanceof CSSMediaRule && !matchMedia(r.conditionText || r.media.mediaText).matches) continue;
+      if (r instanceof CSSFontFaceRule) continue;
+      if (r.style) for (const m of r.style.cssText.matchAll(/url\("?([^")]+)"?\)/g)) {
+        if (/\.(webp|png|jpe?g|avif|svg)(\?|$)/i.test(m[1])) out.add(new URL(m[1], base).href);
+      }
+      if (r.cssRules) walk(r.cssRules, base);
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    try { walk(sheet.cssRules, sheet.href || location.href); } catch {} // another site's sheet
+  }
+  return out;
+}
+
 function warmUp() {
   watchBoxes();
   const net = navigator.connection;
   if (net?.saveData || /2g/.test(net?.effectiveType || "")) return;
-  const imgs = [...document.querySelectorAll("img[loading=\"lazy\"]")];
+  // only pictures this layout shows: notes hidden at this size (display: none) are left
+  // alone, and load by themselves if the layout changes
+  const imgs = [...document.querySelectorAll("img[loading=\"lazy\"]")].filter((img) => img.getClientRects().length);
   const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 300));
   const next = () => {
     // the next box's textures, then a few pictures
@@ -1418,7 +1449,18 @@ function updateWork() {
 // frames (they come back from the cache): phones have little memory, and Safari reloads
 // a page that uses too much.
 const caseVideos = cases.map((c) => ({ c, v: c.querySelector("[data-case-video]"), seen: false, near: false }));
-caseVideos.forEach((x) => { if (x.v) x.v.dataset.src = x.v.getAttribute("src"); });
+// Each video lists a small phone file (1000x800, 30 fps) and the full one. The first whose
+// media matches is picked once, here, and set as its src: syncVideos adds and drops the src.
+for (const { v } of caseVideos) {
+  if (!v) continue;
+  const sources = [...v.querySelectorAll("source")];
+  const pick = sources.find((s) => !s.media || matchMedia(s.media).matches) || sources.at(-1);
+  if (pick) {
+    v.dataset.src = pick.getAttribute("src");
+    sources.forEach((s) => s.remove());
+    if (!calm()) v.setAttribute("src", v.dataset.src);
+  } else v.dataset.src = v.getAttribute("src");
+}
 const videoSeen = new IntersectionObserver((entries) => {
   for (const e of entries) {
     const item = caseVideos.find((x) => x.c === e.target);
@@ -1432,7 +1474,7 @@ const videoNear = new IntersectionObserver((entries) => {
     if (item) item.near = e.isIntersecting;
   }
   syncVideos();
-}, { rootMargin: "100% 0px" });
+}, { rootMargin: calm() ? "50% 0px" : "100% 0px" }); // phones keep fewer videos loaded at once
 caseVideos.forEach((x) => { if (x.v) { videoSeen.observe(x.c); videoNear.observe(x.c); } });
 function syncVideos() {
   // only the video in focus plays: of the open ones on screen, the one whose middle is
