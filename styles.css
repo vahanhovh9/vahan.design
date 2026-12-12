@@ -1374,6 +1374,32 @@ html.is-loading .deck {
   height: 460px;
 }
 
+.reel-graph.is-drawn .reel-graph__svg {
+  display: none;
+}
+
+/* Phones and touch tablets: each reel is one picture (304 units square, centred on its
+   place on the axle) that main.js slides and turns. The SVG keeps only the axle and links. */
+.reel-graph__reel {
+  display: none;
+  position: absolute;
+  top: -2px;
+  width: 304px;
+  height: 304px;
+  max-width: none;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  .reel-graph__reel {
+    display: block;
+  }
+
+  .reel-graph__canvas,
+  .reel-graph [data-graph-reel] {
+    display: none;
+  }
+}
+
 /* ---------- About: fluid layout (narrow or portrait screens) ----------
    main.js sets the column position, the fitted text size and the graph placement */
 .about__content.is-fluid {
