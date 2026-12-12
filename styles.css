@@ -1378,35 +1378,30 @@ html.is-loading .deck {
   display: none;
 }
 
-/* Phones and touch tablets: each reel is one picture (304 units square, centred on its
-   place on the axle) that main.js slides and turns. The SVG keeps only the axle and links. */
-.reel-graph__reel {
+/* Phones and touch tablets: no animation. The graph is one picture of how it ends
+   (assets/graph/reel-graph.png, the viewBox plus 4 units round it for the strokes), in the
+   graph's own box, so the layout is the same. Nothing in it moves or is drawn while you scroll. */
+.reel-graph__still {
   display: none;
   position: absolute;
-  top: -2px;
-  width: 304px;
-  height: 304px;
+  left: -4px;
+  top: -4px;
+  width: 683px;
+  height: 308px;
   max-width: none;
 }
 
 @media (max-width: 700px), (pointer: coarse) {
-  /* each reel on its own small layer, so rolling them is the GPU's job alone, and the
-     axle and links on theirs (they only fade); the graph itself then needs none */
-  .reel-graph__reel {
+  .reel-graph__still {
     display: block;
-    will-change: transform;
-  }
-
-  .reel-graph__svg {
-    will-change: opacity;
   }
 
   .reel-graph {
-    will-change: auto;
+    will-change: auto; /* nothing moves */
   }
 
-  .reel-graph__canvas,
-  .reel-graph [data-graph-reel] {
+  .reel-graph .reel-graph__svg,
+  .reel-graph__canvas {
     display: none;
   }
 }
