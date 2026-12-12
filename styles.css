@@ -1390,8 +1390,19 @@ html.is-loading .deck {
 }
 
 @media (max-width: 700px), (pointer: coarse) {
+  /* each reel on its own small layer, so rolling them is the GPU's job alone, and the
+     axle and links on theirs (they only fade); the graph itself then needs none */
   .reel-graph__reel {
     display: block;
+    will-change: transform;
+  }
+
+  .reel-graph__svg {
+    will-change: opacity;
+  }
+
+  .reel-graph {
+    will-change: auto;
   }
 
   .reel-graph__canvas,

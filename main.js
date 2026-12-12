@@ -898,15 +898,20 @@ function shuffle() {
 }
 
 // runs only while the rings are on screen (and the tab is visible)
-let rollOn = false, rollRaf = 0;
+// and not covered: once the 15 years box lies over the hero they were still drawn, unseen,
+// every frame (updateStage sets rollCovered)
+let rollOn = false, rollRaf = 0, rollCovered = false;
+function rollWake() {
+  if (rollOn && !rollCovered && !rollRaf && !reducedMotion.matches) { rollLast = 0; rollRaf = requestAnimationFrame(rollTick); }
+}
 new IntersectionObserver(([e]) => {
   rollOn = e.isIntersecting;
-  if (rollOn && !rollRaf && !reducedMotion.matches) { rollLast = 0; rollRaf = requestAnimationFrame(rollTick); }
+  rollWake();
 }).observe(roll);
 
 function rollTick(now) {
   rollRaf = 0;
-  if (!rollOn || reducedMotion.matches) return;
+  if (!rollOn || rollCovered || reducedMotion.matches) return;
   const dt = rollLast ? Math.min(0.033, (now - rollLast) / 1000) : 1 / 60;
   rollLast = now;
   {
@@ -1077,6 +1082,7 @@ function updateStage() {
     }
   }
   stage.style.visibility = p >= 1 ? "hidden" : "";
+  if (rollCovered !== p >= 1) { rollCovered = p >= 1; rollWake(); }
   aboutSection.classList.toggle("is-shown", p > THROW[0] || reducedMotion.matches && p > 0.3);
   // while it flies in, the 15 years box is above the hero
   aboutSection.classList.toggle("is-flying", p > 0 && p < 1);
@@ -1158,7 +1164,6 @@ for (const img of graph.querySelectorAll("[data-reel-img]")) {
   const r = graphReels.find((x) => x.cx === +img.dataset.reelImg);
   if (r) r.img = img;
 }
-const graphAxleLines = [...graph.querySelectorAll("[data-axle-line]")];
 const GRAPH_PAD = 80; // SVG units of canvas round the viewBox: reels and pushed particles reach past it
 const graphCanvas = document.createElement("canvas");
 graphCanvas.className = "reel-graph__canvas";
@@ -1187,6 +1192,7 @@ const graphShapes = [...graphSvg.querySelectorAll("line, circle, path")].map((el
   };
 });
 let graphRes = 0; // canvas px per SVG unit
+let graphSpread = 1;
 
 // sized to the graph's place on screen (called by the layout)
 function sizeGraphCanvas() {
@@ -1210,11 +1216,9 @@ function renderGraph() {
       const dx = r.x - r.cx + (graphUpright ? r.oy : r.ox) / k, dy = (graphUpright ? -r.ox : r.oy) / k;
       r.img.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) rotate(${r.angle.toFixed(2)}deg)`;
     }
-    for (const l of graphLinks) setAttr(l.c, "cx", l.at.toFixed(2));
-    for (const a of graphAxleLines) {
-      setAttr(a, "x1", graphAxles.x1.toFixed(2));
-      setAttr(a, "x2", graphAxles.x2.toFixed(2));
-    }
+    // the axle and links stay where they end up and fade in: moved, they made Safari
+    // repaint the whole graph every frame (their own layer only changes its opacity)
+    graphSvg.style.opacity = clamp01((graphSpread - GRAPH_START) / (1 - GRAPH_START)).toFixed(3);
     return;
   }
   if (!graphRes) return;
@@ -1344,6 +1348,7 @@ function updateAbout() {
   aboutDone = s;
 
   const spread = lerp(GRAPH_START, 1, s + s * s - s * s * s); // moves at once, settles gently
+  graphSpread = spread;
   const at = (x) => GRAPH_ANCHOR - (GRAPH_ANCHOR - x) * spread;
   for (const r of graphReels) {
     r.x = at(r.cx);
