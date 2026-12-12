@@ -1565,6 +1565,40 @@ const videoNear = new IntersectionObserver((entries) => {
   syncVideos();
 }, { rootMargin: calm() ? "50% 0px" : "100% 0px" }); // phones keep fewer videos loaded at once
 caseVideos.forEach((x) => { if (x.v) { videoSeen.observe(x.c); videoNear.observe(x.c); } });
+
+// Phones and tablets download each video themselves, whole, once it is within two screens,
+// and play it from memory: Safari on iPhone ignores preload and only starts fetching on
+// play(), which left the poster up for ~2 s. (The phone files are 1.4–2.4 MB.)
+// One at a time, in page order from the one asked for, so the next video down comes first.
+let videoFetching = false;
+function fetchVideo(item) {
+  if (item.url) return;
+  item.wanted = true;
+  if (videoFetching) return;
+  const next = caseVideos.find((x) => x.v && x.wanted && !x.url)
+    || caseVideos.slice(caseVideos.indexOf(item)).find((x) => x.v && !x.url);
+  if (!next) return;
+  videoFetching = true;
+  fetch(next.v.dataset.src)
+    .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+    .then((blob) => { next.url = URL.createObjectURL(blob); })
+    .catch(() => { next.url = next.v.dataset.src; }) // played from the network then
+    .finally(() => {
+      videoFetching = false;
+      syncVideos();
+      const after = caseVideos.slice(caseVideos.indexOf(next) + 1).find((x) => x.v && !x.url);
+      if (after) fetchVideo(after); // and on down the page
+    });
+}
+if (calm()) {
+  const videoAhead = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const item = caseVideos.find((x) => x.c === e.target);
+      if (item && e.isIntersecting) fetchVideo(item);
+    }
+  }, { rootMargin: "200% 0px" });
+  caseVideos.forEach((x) => { if (x.v) videoAhead.observe(x.c); });
+}
 function syncVideos() {
   // only the video in focus plays: of the open ones on screen, the one whose middle is
   // nearest the middle of the screen (only those on screen are measured)
@@ -1592,7 +1626,10 @@ function syncVideos() {
     // a video coming near starts downloading at once, so it is ready to play when it
     // reaches focus (with preload="none" nothing came until play(), ~2 s on a phone)
     if (near && v.preload !== "auto") v.preload = "auto";
-    if (!v.getAttribute("src") && (near || !calm())) v.setAttribute("src", v.dataset.src);
+    if (calm()) {
+      if (near && !item.url) fetchVideo(item); // (e.g. after a jump down the page)
+      if (near && item.url && !v.getAttribute("src")) v.setAttribute("src", item.url);
+    } else if (!v.getAttribute("src")) v.setAttribute("src", v.dataset.src);
     if (play && v.paused) v.play().catch(() => {});
     else if (!play && !v.paused) v.pause();
   }
