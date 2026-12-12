@@ -1156,14 +1156,10 @@ const graphAxles = { x1: 130, x2: 475 };
 // The graph is drawn on a canvas. The SVG in the page is only where its shapes are read
 // from: as SVG, all ~90 of them were laid out and painted again on every frame of scroll,
 // which phones couldn't keep up with.
-// Phones and touch tablets (same query as styles.css) draw nothing: each reel is a picture
-// (assets/graph, made from this SVG) slid and turned with CSS, and the SVG keeps only
-// the axle and the links between the reels, which are set as attributes.
+// Phones and touch tablets (same query as styles.css) don't animate the graph: it is one
+// still picture of how it ends (assets/graph/reel-graph.png, made from this SVG), and
+// nothing here runs for it.
 const graphPictures = matchMedia("(max-width: 700px), (pointer: coarse)");
-for (const img of graph.querySelectorAll("[data-reel-img]")) {
-  const r = graphReels.find((x) => x.cx === +img.dataset.reelImg);
-  if (r) r.img = img;
-}
 const GRAPH_PAD = 80; // SVG units of canvas round the viewBox: reels and pushed particles reach past it
 const graphCanvas = document.createElement("canvas");
 graphCanvas.className = "reel-graph__canvas";
@@ -1175,6 +1171,8 @@ function graphMode() {
   graphRes = 0;
   if (graphPictures.matches) graphCanvas.width = graphCanvas.height = 0; // no canvas memory
   sizeGraphCanvas();
+  aboutDone = -1; // (drawn again at the current spread)
+  queueAbout();
 }
 graphPictures.addEventListener?.("change", graphMode);
 const graphShapes = [...graphSvg.querySelectorAll("line, circle, path")].map((el) => {
@@ -1192,12 +1190,11 @@ const graphShapes = [...graphSvg.querySelectorAll("line, circle, path")].map((el
   };
 });
 let graphRes = 0; // canvas px per SVG unit
-let graphSpread = 1;
 
 // sized to the graph's place on screen (called by the layout)
 function sizeGraphCanvas() {
   graph.classList.toggle("is-drawn", !graphPictures.matches);
-  if (graphPictures.matches) { renderGraph(); return; }
+  if (graphPictures.matches) return;
   const res = Math.min(graphK * Math.min(devicePixelRatio || 1, 3), 4);
   if (Math.abs(res - graphRes) < 0.01) return;
   graphRes = res;
@@ -1209,19 +1206,7 @@ function sizeGraphCanvas() {
 // SVG offset from a screen offset: the graph is scaled, and turned 90° clockwise on wide
 // screens (lying flat on narrow ones)
 function renderGraph() {
-  if (graphPictures.matches) {
-    const k = graphScale();
-    for (const r of graphReels) {
-      if (!r.img) continue;
-      const dx = r.x - r.cx + (graphUpright ? r.oy : r.ox) / k, dy = (graphUpright ? -r.ox : r.oy) / k;
-      r.img.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px) rotate(${r.angle.toFixed(2)}deg)`;
-    }
-    // the axle and links stay where they end up and fade in: moved, they made Safari
-    // repaint the whole graph every frame (their own layer only changes its opacity)
-    graphSvg.style.opacity = clamp01((graphSpread - GRAPH_START) / (1 - GRAPH_START)).toFixed(3);
-    return;
-  }
-  if (!graphRes) return;
+  if (graphPictures.matches || !graphRes) return;
   const k = graphScale(), c = graphCtx;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
@@ -1342,13 +1327,13 @@ function fitAbout() {
 
 let aboutDone = -1; // the spread last drawn
 function updateAbout() {
+  if (graphPictures.matches) return; // a still picture there
   const s = reducedMotion.matches ? 1
     : range((scrollTop - tallExtra) / geo.vh, ABOUT_FROM, ABOUT_TO);
   if (s === aboutDone) return; // past the end (or before the start): nothing moves
   aboutDone = s;
 
   const spread = lerp(GRAPH_START, 1, s + s * s - s * s * s); // moves at once, settles gently
-  graphSpread = spread;
   const at = (x) => GRAPH_ANCHOR - (GRAPH_ANCHOR - x) * spread;
   for (const r of graphReels) {
     r.x = at(r.cx);
