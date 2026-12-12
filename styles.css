@@ -1002,11 +1002,44 @@ html.is-loading .deck {
   }
 }
 
-/* The 15 years box rises over the hero on phones and tablets too, with the scroll */
+/* Short landscape phones: the 15 years box is moved by main.js as it rises over the hero */
 @media (max-width: 700px), (pointer: coarse) {
-  .about__sheet {
+  html:not(.is-native-about) .about__sheet {
     will-change: transform;
   }
+}
+
+/* 15 years scrolls natively (phones and tablets; main.js sets html.is-native-about), like
+   My story: no script moves it. The section starts with a screen of empty space, so the
+   box scrolls up over the hero; then its pin is sticky (held while you read) and goes
+   with the section's end. The pin is the height of the screen at the last refit
+   (--fit-h), not 100dvh, so Safari's toolbar showing or hiding never resizes the box.
+   The hero sits under every section here, so nothing restacks as the box arrives. */
+html.is-native-about .about {
+  box-sizing: border-box;
+  padding-top: 100vh;
+  padding-top: 100lvh;
+}
+
+html.is-native-about .about__pin {
+  height: var(--fit-h, 100svh);
+}
+
+/* the hero too is sized once, to the same screen (it was fixed to the screen's edges, so it
+   resized as the toolbar hid, just as the scroll starts) */
+html.is-native-about .stage {
+  z-index: 0;
+  bottom: auto;
+  height: calc(var(--fit-h, 100svh) - var(--frame-top) - var(--frame-bottom));
+}
+
+/* The 15 years box on phones and tablets: no grain and no glints (nor the lit grain on
+   its black band). On the dark board they hardly show, and they are the box's largest
+   pictures to blend. Its wear and bent edges stay. */
+html.is-native-about .box--intro .box__grain,
+html.is-native-about .box--intro .box__glints,
+html.is-native-about .box--intro .box__band::after {
+  display: none;
 }
 
 /* ---------- Content ---------- */
