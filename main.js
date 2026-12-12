@@ -306,8 +306,9 @@ function scrollProgress() {
   return max > 0 ? Math.min(1, Math.max(0, scrollTop / max)) : 0;
 }
 
-// Phones: the deck lies across the top of the screen at half size (the SVG is turned 90°
-// and scaled in CSS), so its length runs along the screen's width instead of its height.
+// Phones: the deck stands down the left edge as on computers, at half size (scaled in
+// CSS), so it is drawn twice the screen's height long: the first reel at the very top, the
+// BASF reel at the foot of the screen, under the menu bar.
 const deckMobile = window.matchMedia("(max-width: 700px)");
 const DECK_MOBILE_SCALE = 0.5;
 const DECK_W = 108; // the deck's width (styles.css .deck)
@@ -318,7 +319,7 @@ const DECK_W = 108; // the deck's width (styles.css .deck)
 // may have changed, and once more as the welcome leaves.
 let deckH = 0;
 function deckLength() {
-  return deckMobile.matches ? window.innerWidth / DECK_MOBILE_SCALE : window.innerHeight;
+  return deckMobile.matches ? window.innerHeight / DECK_MOBILE_SCALE : window.innerHeight;
 }
 
 function layout() {
@@ -331,13 +332,14 @@ function layout() {
   picker.setAttribute("transform", `translate(0 ${(h / 2).toFixed(2)})`);
   const ys = rollerYs(h);
   rollers.forEach((r, i) => r.setAttribute("transform", `translate(${ROLLER_X} ${ys[i].toFixed(2)})`));
-  // the name reads down the head (top to bottom); on phones the deck is turned to lie across the top, so it reads left to right
+  // the name reads down the head (top to bottom)
   // (13 is the head's middle; lowercase letters sit low in their line, so the name is moved
   // 1.6 over for its letters to look centred)
   headLabel.setAttribute("transform", `translate(14.6 0) rotate(90)`);
   for (const reel of reels) {
     reel.group.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
     reel.backGroup.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
+    reel.under?.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
   }
   layoutGlass();
 }
@@ -364,6 +366,14 @@ function setAttr(el, name, value) {
   if (last[name] === value) return;
   last[name] = value;
   el.setAttribute(name, value);
+}
+// a black disc under each reel, so it reads over the page on phones (styles.css)
+for (const reel of reels) {
+  const c = document.createElementNS(SVG, "circle");
+  c.setAttribute("class", "deck__under");
+  c.setAttribute("cx", CENTER); c.setAttribute("cy", CENTER); c.setAttribute("r", CENTER + 3);
+  reel.backGroup.parentNode.insertBefore(c, reel.backGroup);
+  reel.under = c;
 }
 for (const reel of reels) {
   const make = (r, fill, stroke, w) => {
@@ -576,11 +586,11 @@ function updateTape() {
 // The reels are clear plastic in three layers: the back flange, the tape pack and the front
 // flange (Figma: Section 3). The back flange and the pack sit a little lower on the screen
 // than the front one, whichever way the reel has turned; on phones the deck is turned
-// -90° and drawn at half size, so "lower" is along -x and twice as far.
+// drawn at half size, so "lower" is twice as far.
 const GLASS_DEPTH = 1.1; // back flange, in screen px
 const PACK_DEPTH = 0.55; // tape pack, between the flanges
 function glassDown() {
-  return deckMobile.matches ? [-2, 0] : [0, 1];
+  return deckMobile.matches ? [0, 2] : [0, 1];
 }
 function layoutGlass() {
   const [dx, dy] = glassDown();
@@ -607,7 +617,7 @@ function updateRotation() {
   for (const dot of rollerDots) setAttr(dot, "transform", turn);
   const [dx, dy] = glassDown();
   // the light comes from the screen's top left, so the sheen turns back as the reel turns
-  const light = deckMobile.matches ? 90 : 0;
+  const light = 0;
   for (const reel of reels) {
     const a = reel.angle.toFixed(1);
     if (a === reel.lastAngle) continue;

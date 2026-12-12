@@ -956,11 +956,6 @@ html.is-loading .deck {
   translate: -120px 0;
 }
 
-@media (max-width: 700px) {
-  html.is-loading .deck {
-    translate: 0 -60px;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .intro,
@@ -1011,17 +1006,19 @@ html.is-loading .deck {
 
 /* 15 years scrolls natively (phones and tablets; main.js sets html.is-native-about), like
    My story: no script moves it. The section starts with a screen of empty space, so the
-   box scrolls up over the hero; then its pin is sticky (held while you read) and goes
-   with the section's end. The pin is the height of the screen at the last refit
+   box scrolls up over the hero, lands and goes on up with the page (no hold), and Work
+   follows a fixed gap behind it. The box is the height of the screen at the last refit
    (--fit-h), not 100dvh, so Safari's toolbar showing or hiding never resizes the box.
    The hero sits under every section here, so nothing restacks as the box arrives. */
 html.is-native-about .about {
   box-sizing: border-box;
+  height: auto; /* the screen it rises through, then the box: no hold */
   padding-top: 100vh;
   padding-top: 100lvh;
 }
 
 html.is-native-about .about__pin {
+  position: relative; /* goes up with the page once it has landed */
   height: var(--fit-h, 100svh);
 }
 
@@ -1186,6 +1183,12 @@ html.is-native-about .box--intro .box__band::after {
   overflow: visible;
   pointer-events: none;
   z-index: 10;
+}
+
+/* the black disc under each reel: phones only (Phones, below) */
+.deck__under {
+  display: none;
+  fill: #000;
 }
 
 /* the reels can be grabbed and turned to scroll the page (main.js) */
@@ -2834,8 +2837,8 @@ html.is-native-about .box--intro .box__band::after {
    for the logo and menu, and the hero stacked in one column that fits one screen. */
 @media (max-width: 700px) {
   :root {
-    --frame-top: 46px; /* the deck lies across the top, on a black band */
-    --frame-top-scrolled: 58px; /* just under the band (the menu is at the bottom) */
+    --frame-top: 46px; /* room for the first reel at the top */
+    --frame-top-scrolled: 58px; /* (the menu is at the bottom) */
     --frame-left: 16px;
     --frame-side: 16px;
     --frame-bottom: calc(76px + env(safe-area-inset-bottom)); /* clear of the menu bar */
@@ -2846,24 +2849,16 @@ html.is-native-about .box--intro .box__band::after {
     --wear-scale: 0.6;
   }
 
-  /* Tape deck: turned to lie across the top, half size, on a black band that everything
-     scrolls under. The top reel is on the left and the picker along the band's foot
-     (main.js lays the deck out along the screen's width). */
+  /* Tape deck: down the left edge as on computers, at half size, over the page (main.js
+     draws it twice the screen's height long). The first reel is at the very top, the BASF
+     reel at the foot of the screen, under the menu bar. Each reel lies on a black disc. */
   .deck {
     transform-origin: 0 0;
-    transform: translateY(var(--frame-top)) rotate(-90deg) scale(0.5);
+    transform: scale(0.5);
   }
 
-  body::before {
-    content: "";
-    position: fixed;
-    z-index: 11;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: var(--frame-top);
-    background: #000;
-    pointer-events: none;
+  .deck .deck__under {
+    display: inline;
   }
 
   /* Menu: a bar at the bottom of the screen, as in most phone apps, with the CV */
@@ -3141,10 +3136,8 @@ html.is-native-about .box--intro .box__band::after {
     width: 100%;
   }
 
-  /* the deck lies across the top, over its band */
-  .deck {
-    z-index: 12;
-  }
+  /* the deck keeps its desktop z-index 10: over the page, under the menu bar (11), so the
+     BASF reel at the foot tucks under the menu */
 
 }
 
