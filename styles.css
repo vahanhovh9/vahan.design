@@ -1364,6 +1364,16 @@ html.is-loading .deck {
   overflow: visible;
 }
 
+/* main.js draws the graph here (the SVG above only holds its shapes), with 80 units of
+   room on every side for reels that start stacked past the end and particles pushed away */
+.reel-graph__canvas {
+  position: absolute;
+  left: -80px;
+  top: -80px;
+  width: 835px;
+  height: 460px;
+}
+
 /* ---------- About: fluid layout (narrow or portrait screens) ----------
    main.js sets the column position, the fitted text size and the graph placement */
 .about__content.is-fluid {

@@ -1140,27 +1140,86 @@ const aboutContent = document.querySelector("[data-about-content]");
 const graph = document.querySelector("[data-reel-graph]");
 const graphSvg = graph.querySelector("svg");
 const graphReels = [...graph.querySelectorAll("[data-graph-reel]")].map((g) => ({
-  g, spin: g.querySelector("[data-spin]"), cx: +g.dataset.cx,
+  g, cx: +g.dataset.cx,
   x: +g.dataset.cx, angle: 0, // place along the axle and roll (SVG units / degrees)
   ox: 0, oy: 0, vx: 0, vy: 0, // springy push from the pointer (screen px)
 }));
+const graphLinks = [...graph.querySelectorAll("[data-link]")].map((c) => ({ c, x: +c.getAttribute("cx"), at: +c.getAttribute("cx") }));
+const graphAxles = { x1: 130, x2: 475 };
+
+// The graph is drawn on a canvas. The SVG in the page is only where its shapes are read
+// from: as SVG, all ~90 of them were laid out and painted again on every frame of scroll,
+// which phones couldn't keep up with.
+const GRAPH_PAD = 80; // SVG units of canvas round the viewBox: reels and pushed particles reach past it
+const graphCanvas = document.createElement("canvas");
+graphCanvas.className = "reel-graph__canvas";
+graphCanvas.setAttribute("aria-hidden", "true");
+graph.append(graphCanvas);
+graphSvg.style.display = "none";
+const graphCtx = graphCanvas.getContext("2d");
+const graphShapes = [...graphSvg.querySelectorAll("line, circle, path")].map((el) => {
+  const n = (name, d) => (el.hasAttribute(name) ? +el.getAttribute(name) : d);
+  const reelG = el.closest("[data-graph-reel]");
+  return {
+    el, tag: el.tagName.toLowerCase(),
+    reel: reelG ? graphReels.find((r) => r.g === reelG) : null,
+    link: graphLinks.find((l) => l.c === el) || null,
+    axle: el.hasAttribute("data-axle-line"),
+    path: el.tagName.toLowerCase() === "path" ? new Path2D(el.getAttribute("d")) : null,
+    cx: n("cx", 0), cy: n("cy", 0), r: n("r", 0), y: n("y1", 0),
+    color: el.getAttribute("stroke") || "#A1FF82", alpha: n("stroke-opacity", 1), width: n("stroke-width", 1),
+    join: el.getAttribute("stroke-linejoin") || "miter", cap: el.getAttribute("stroke-linecap") || "butt",
+  };
+});
+let graphRes = 0; // canvas px per SVG unit
+
+// sized to the graph's place on screen (called by the layout)
+function sizeGraphCanvas() {
+  const res = Math.min(graphK * Math.min(devicePixelRatio || 1, 3), 4);
+  if (Math.abs(res - graphRes) < 0.01) return;
+  graphRes = res;
+  graphCanvas.width = Math.round((675 + 2 * GRAPH_PAD) * res);
+  graphCanvas.height = Math.round((300 + 2 * GRAPH_PAD) * res);
+  renderGraph();
+}
 
 // SVG offset from a screen offset: the graph is scaled, and turned 90° clockwise on wide
 // screens (lying flat on narrow ones)
 function renderGraph() {
-  const k = graphScale();
-  for (const r of graphReels) {
-    const dx = r.x - r.cx + (graphUpright ? r.oy : r.ox) / k, dy = (graphUpright ? -r.ox : r.oy) / k;
-    setAttr(r.g, "transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
-    setAttr(r.spin, "transform", `rotate(${r.angle.toFixed(2)} ${r.cx} 150)`);
+  if (!graphRes) return;
+  const k = graphScale(), c = graphCtx;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+  let inReel = null;
+  for (const s of graphShapes) {
+    if (s.reel !== inReel) {
+      inReel = s.reel;
+      c.setTransform(graphRes, 0, 0, graphRes, GRAPH_PAD * graphRes, GRAPH_PAD * graphRes);
+      if (inReel) {
+        const r = inReel;
+        c.translate(r.x - r.cx + (graphUpright ? r.oy : r.ox) / k, (graphUpright ? -r.ox : r.oy) / k);
+        c.translate(r.cx, 150);
+        c.rotate((r.angle * Math.PI) / 180);
+        c.translate(-r.cx, -150);
+      }
+    }
+    c.strokeStyle = s.color;
+    c.globalAlpha = s.alpha;
+    c.lineWidth = s.width;
+    c.lineJoin = s.join;
+    c.lineCap = s.cap;
+    if (s.path) { c.stroke(s.path); continue; }
+    c.beginPath();
+    if (s.axle) { c.moveTo(graphAxles.x1, s.y); c.lineTo(graphAxles.x2, s.y); }
+    else if (s.tag === "circle") c.arc(s.link ? s.link.at : s.cx, s.cy, s.r, 0, Math.PI * 2);
+    c.stroke();
   }
+  c.globalAlpha = 1;
 }
 let graphK = 1; // screen px per graph unit, set by the layout (fitAbout)
 function graphScale() {
   return graphK;
 }
-const graphLinks = [...graph.querySelectorAll("[data-link]")].map((c) => ({ c, x: +c.getAttribute("cx") }));
-const graphAxles = [...graph.querySelectorAll("[data-axle-line]")];
 
 // Layout. Wide landscape screens: the Figma layout (1311 × 966) scaled to fit.
 // Anything narrower or portrait: a fluid column beside the menu (tablets) or below it
@@ -1237,6 +1296,7 @@ const aboutBox = document.querySelector(".box--intro");
 const aboutLead = document.querySelector(".about__lead");
 function fitAbout() {
   layOutAbout();
+  sizeGraphCanvas();
   const k = aboutContent.classList.contains("is-fluid") ? 1
     : parseFloat(aboutContent.style.getPropertyValue("--about-scale"));
   const set = (name, n) => aboutBox.style.setProperty(name, `${(n * k).toFixed(2)}px`);
@@ -1260,12 +1320,10 @@ function updateAbout() {
     const travel = r.cx === GRAPH_ANCHOR ? (GRAPH_ANCHOR - 150) * spread * 0.5 : GRAPH_ANCHOR - r.x;
     r.angle = (-travel / GRAPH_REEL_R) * (180 / Math.PI);
   }
+  for (const l of graphLinks) l.at = at(l.x);
+  graphAxles.x1 = at(130);
+  graphAxles.x2 = at(475);
   renderGraph();
-  for (const l of graphLinks) setAttr(l.c, "cx", at(l.x).toFixed(2));
-  for (const a of graphAxles) {
-    setAttr(a, "x1", at(130).toFixed(2));
-    setAttr(a, "x2", at(475).toFixed(2));
-  }
 }
 
 let aboutQueued = false;
@@ -1500,6 +1558,9 @@ function syncVideos() {
       v.load(); // frees it
       continue;
     }
+    // a video coming near starts downloading at once, so it is ready to play when it
+    // reaches focus (with preload="none" nothing came until play(), ~2 s on a phone)
+    if (near && v.preload !== "auto") v.preload = "auto";
     if (!v.getAttribute("src") && (near || !calm())) v.setAttribute("src", v.dataset.src);
     if (play && v.paused) v.play().catch(() => {});
     else if (!play && !v.paused) v.pause();
@@ -1799,7 +1860,7 @@ const PARTICLE_SPRING = 140, PARTICLE_DAMPING = 9; // low damping → a few boun
 
 function springParticles() {
   let box = null;
-  const measure = () => { box = graphSvg.getBoundingClientRect(); };
+  const measure = () => { box = graph.getBoundingClientRect(); };
   hoverEffect(graph, 160, (dt) => {
     if (!box) measure();
     const k = Math.max(box.width, box.height) / 675, cx = box.left + box.width / 2, cy = box.top + box.height / 2;
