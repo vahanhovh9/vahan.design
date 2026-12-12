@@ -2197,3 +2197,32 @@ function moveKeepsakes(section) {
 
 const talePortrait = window.matchMedia("(max-aspect-ratio: 1/1), (max-width: 700px)"); // the ending's other layout
 moveKeepsakes(document.querySelector("[data-keepsakes]"));
+
+// The keepsakes are dropped onto the desk as the ending comes into view (styles.css,
+// "Arriving"), once. Without script or with reduced motion they are simply there.
+function arriveKeepsakes(section) {
+  if (!section || reducedMotion.matches) return;
+  section.classList.add("is-waiting");
+  const watch = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    watch.disconnect();
+    section.classList.add("is-arrived");
+    void section.offsetWidth; // the transitions are in place before the keepsakes move
+    section.classList.remove("is-waiting");
+  }, { threshold: 0.35 });
+  watch.observe(section);
+}
+arriveKeepsakes(document.querySelector("[data-keepsakes]"));
+
+// ---------- My talk: YouTube loads only when it is played ----------
+for (const button of document.querySelectorAll("[data-talk]")) {
+  button.addEventListener("click", () => {
+    const frame = document.createElement("iframe");
+    frame.src = `https://www.youtube-nocookie.com/embed/${button.dataset.talk}?autoplay=1&rel=0&playsinline=1`;
+    frame.title = button.getAttribute("aria-label").replace(/^Play /, "");
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    button.replaceWith(frame);
+    frame.focus();
+  }, { once: true });
+}
