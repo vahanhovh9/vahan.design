@@ -1192,11 +1192,6 @@ html.is-native-about .box--intro .box__band::after {
   z-index: 10;
 }
 
-/* the black disc under each reel: phones only (Phones, below) */
-.deck__under {
-  display: none;
-  fill: #000;
-}
 
 /* the reels can be grabbed and turned to scroll the page (main.js) */
 .deck__reel {
@@ -2839,12 +2834,19 @@ html.is-native-about .box--intro .box__band::after {
   }
 }
 
+/* No tape deck on phones, upright or on their side (main.js does no deck work there) */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  .deck {
+    display: none;
+  }
+}
+
 /* ---------- Phones (≤ 700px wide) ----------
-   16px frame round the sheets (more at the top, where the deck lies), a compact top bar
+   16px frame round the sheets (more at the top), a compact top bar
    for the logo and menu, and the hero stacked in one column that fits one screen. */
 @media (max-width: 700px) {
   :root {
-    --frame-top: 46px; /* room for the first reel at the top */
+    --frame-top: 46px;
     --frame-top-scrolled: 58px; /* (the menu is at the bottom) */
     --frame-left: 16px;
     --frame-side: 16px;
@@ -2856,17 +2858,6 @@ html.is-native-about .box--intro .box__band::after {
     --wear-scale: 0.6;
   }
 
-  /* Tape deck: down the left edge as on computers, at half size, over the page (main.js
-     draws it twice the screen's height long). The first reel is at the very top, the BASF
-     reel at the foot of the screen, under the menu bar. Each reel lies on a black disc. */
-  .deck {
-    transform-origin: 0 0;
-    transform: scale(0.5);
-  }
-
-  .deck .deck__under {
-    display: inline;
-  }
 
   /* Menu: a bar at the bottom of the screen, as in most phone apps, with the CV */
   .chrome {
@@ -3143,8 +3134,6 @@ html.is-native-about .box--intro .box__band::after {
     width: 100%;
   }
 
-  /* the deck keeps its desktop z-index 10: over the page, under the menu bar (11), so the
-     BASF reel at the foot tucks under the menu */
 
 }
 
