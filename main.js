@@ -306,11 +306,9 @@ function scrollProgress() {
   return max > 0 ? Math.min(1, Math.max(0, scrollTop / max)) : 0;
 }
 
-// Phones: the deck stands down the left edge as on computers, at half size (scaled in
-// CSS), so it is drawn twice the screen's height long: the first reel at the very top, the
-// BASF reel at the foot of the screen, under the menu bar.
 const deckMobile = window.matchMedia("(max-width: 700px)");
-const DECK_MOBILE_SCALE = 0.5;
+// Phones, upright or on their side, have no deck (styles.css), and it does no work there
+const noDeck = window.matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 500px)");
 const DECK_W = 108; // the deck's width (styles.css .deck)
 // The deck is drawn at an explicit size in px, with a viewBox of the same numbers, so it is
 // never scaled to fit: when the viewBox was built from older numbers than the deck's CSS size
@@ -319,7 +317,7 @@ const DECK_W = 108; // the deck's width (styles.css .deck)
 // may have changed, and once more as the welcome leaves.
 let deckH = 0;
 function deckLength() {
-  return deckMobile.matches ? window.innerHeight / DECK_MOBILE_SCALE : window.innerHeight;
+  return window.innerHeight;
 }
 
 function layout() {
@@ -339,7 +337,6 @@ function layout() {
   for (const reel of reels) {
     reel.group.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
     reel.backGroup.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
-    reel.under?.setAttribute("transform", `translate(${REEL_LEFT} ${reel.y})`);
   }
   layoutGlass();
 }
@@ -367,14 +364,6 @@ function setAttr(el, name, value) {
   last[name] = value;
   el.setAttribute(name, value);
 }
-// a black disc under each reel, so it reads over the page on phones (styles.css)
-for (const reel of reels) {
-  const c = document.createElementNS(SVG, "circle");
-  c.setAttribute("class", "deck__under");
-  c.setAttribute("cx", CENTER); c.setAttribute("cy", CENTER); c.setAttribute("r", CENTER + 3);
-  reel.backGroup.parentNode.insertBefore(c, reel.backGroup);
-  reel.under = c;
-}
 for (const reel of reels) {
   const make = (r, fill, stroke, w) => {
     const c = document.createElementNS(SVG, "circle");
@@ -400,7 +389,7 @@ function updatePacks() {
   // the whole tape) each time made phones redraw the whole deck every frame: in these
   // steps most frames only redraw the turning reels. (reel.radius stays exact: it sets how
   // fast the reels turn.)
-  const step = deckMobile.matches ? 0.25 : 0.125;
+  const step = 0.125;
   for (const reel of reels) {
     reel.drawR = Math.round(reel.radius / step) * step;
     setAttr(reel.disc, "r", reel.drawR.toFixed(3));
@@ -585,12 +574,11 @@ function updateTape() {
 
 // The reels are clear plastic in three layers: the back flange, the tape pack and the front
 // flange (Figma: Section 3). The back flange and the pack sit a little lower on the screen
-// than the front one, whichever way the reel has turned; on phones the deck is turned
-// drawn at half size, so "lower" is twice as far.
+// than the front one, whichever way the reel has turned.
 const GLASS_DEPTH = 1.1; // back flange, in screen px
 const PACK_DEPTH = 0.55; // tape pack, between the flanges
 function glassDown() {
-  return deckMobile.matches ? [0, 2] : [0, 1];
+  return [0, 1];
 }
 function layoutGlass() {
   const [dx, dy] = glassDown();
@@ -649,7 +637,7 @@ function tick(now) {
   // Ease towards the scroll speed; when scrolling stops this decays (coasting).
   tapeSpeed += (targetSpeed - tapeSpeed) * (1 - Math.exp(-dt / SMOOTHING_SECONDS));
 
-  // phones and touch tablets only turn the reels while scrolling; the packs and the tape
+  // touch tablets only turn the reels while scrolling; the packs and the tape
   // are set once the scroll stops (settleDeck)
   const lite = deckStill();
   const ending = lite ? false : updateTapeEnd(dt);
@@ -678,10 +666,10 @@ function tick(now) {
   }
 }
 
-// Phones and touch tablets: while you scroll only the two reels turn (and coast to a stop);
-// the tape and its packs, the costly part to redraw, stand still. Once the scroll stops,
-// the packs (and the tape's end, at the foot of the page) are set to where the page is.
-const deckStill = () => deckMobile.matches || touchScreen;
+// Touch tablets: while you scroll only the two reels turn (and coast to a stop); the tape
+// and its packs, the costly part to redraw, stand still. Once the scroll stops, the packs
+// (and the tape's end, at the foot of the page) are set to where the page is.
+const deckStill = () => touchScreen;
 let settleTimer = 0;
 function settleDeck() {
   updateTapeEnd(10); // (a long step: straight to where it would end up)
@@ -690,6 +678,7 @@ function settleDeck() {
 }
 
 function start() {
+  if (noDeck.matches) return;
   if (deckStill()) {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(settleDeck, 120);
@@ -703,6 +692,7 @@ function start() {
 
 window.addEventListener("scroll", start, { passive: true });
 function refreshDeck() {
+  if (noDeck.matches) return;
   layout();
   updatePacks();
   updateTape();
@@ -714,11 +704,9 @@ window.visualViewport?.addEventListener("resize", refreshDeck);
 window.addEventListener("orientationchange", refreshDeck);
 window.addEventListener("pageshow", refreshDeck);
 
-layout();
-updatePacks();
-updateTape();
+refreshDeck();
 updateRotation();
-deckMobile.addEventListener?.("change", () => { layout(); updatePacks(); updateTape(); });
+noDeck.addEventListener?.("change", refreshDeck);
 
 // ---------- Tape deck: grab a reel to scroll ----------
 // Drag either reel round like a real spool: clockwise winds the tape on and scrolls down,
