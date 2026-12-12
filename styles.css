@@ -2120,6 +2120,37 @@ html.is-native-about .box--intro .box__band::after {
   color: #ffff5a;
 }
 
+/* My talk, under the button, as wide as the list. Its picture already shows a play button. */
+.talk {
+  width: calc(8 * var(--card-step) - var(--card-gutter));
+  margin: 48px 0 0 var(--indent);
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.talk__play {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.talk__play img,
+.talk iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.talk__play:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+}
+
 /* ---------- Thanks for scrolling ----------
    One screen, drawn on Figma's 1440 × 1024 frame: --u is one design pixel, fitted
    to the screen. The box and the reel are placed by their centre (--x, --y). */
@@ -2221,6 +2252,54 @@ html.is-native-about .box--intro .box__band::after {
 .tale__reel.is-held {
   cursor: grabbing;
 }
+
+/* Arriving: as the section comes into view the keepsakes are dropped onto the desk one by
+   one (the photos, then the box), the reel spins in last, and each object's note fades
+   in once it has landed (main.js: is-waiting, then is-arrived). Only transform and
+   opacity, which nothing else here uses (the drift and tip are translate, rotate, scale). */
+.tale.is-waiting .tale__photo,
+.tale.is-waiting .tale__box,
+.tale.is-waiting .tale__reel,
+.tale.is-waiting .ink--end-orwo,
+.tale.is-waiting .ink--end-childhood,
+.tale.is-waiting .ink--end-box,
+.tale.is-waiting .ink--end-reel {
+  opacity: 0;
+}
+
+.tale.is-waiting .tale__photo--orwo { transform: translate(calc(70 * var(--u)), calc(-140 * var(--u))) rotate(14deg) scale(1.25); }
+.tale.is-waiting .tale__photo--childhood { transform: translate(calc(-60 * var(--u)), calc(-160 * var(--u))) rotate(-12deg) scale(1.25); }
+.tale.is-waiting .tale__box { transform: translateY(calc(-140 * var(--u))) rotate(-8deg) scale(1.2); }
+.tale.is-waiting .tale__reel { transform: rotate(-240deg) scale(0.4); }
+
+.tale.is-arrived .tale__photo,
+.tale.is-arrived .tale__box,
+.tale.is-arrived .tale__reel {
+  transition:
+    opacity 0.35s ease var(--in),
+    transform 0.9s cubic-bezier(0.2, 1.15, 0.35, 1) var(--in);
+}
+
+.tale.is-arrived .tale__reel {
+  transition-duration: 0.35s, 1.2s;
+  transition-timing-function: ease, cubic-bezier(0.25, 1.1, 0.4, 1);
+}
+
+.tale.is-arrived .ink--end-orwo,
+.tale.is-arrived .ink--end-childhood,
+.tale.is-arrived .ink--end-box,
+.tale.is-arrived .ink--end-reel {
+  transition: opacity 0.6s ease var(--in);
+}
+
+.tale__photo--orwo { --in: 0s; }
+.tale__photo--childhood { --in: 0.18s; }
+.tale__box { --in: 0.36s; }
+.tale__reel { --in: 0.6s; }
+.ink--end-orwo { --in: 0.8s; }
+.ink--end-childhood { --in: 1s; }
+.ink--end-box { --in: 1.2s; }
+.ink--end-reel { --in: 1.5s; }
 
 /* from the cards' margin (column 1) */
 .tale__words {
@@ -2561,13 +2640,13 @@ html.is-native-about .box--intro .box__band::after {
 
 .ink--art-medium {
   right: calc(var(--frame-side) + 33.5px);
-  top: 543.5px;
+  top: 393.5px; /* 150px up from Figma: the fourth article was removed */
   width: 215px;
 }
 
 .ink--art-arrow {
   right: calc(var(--frame-side) + 157px);
-  top: 819.5px;
+  top: 669.5px; /* (as the note above) */
   width: 191px;
 }
 
@@ -2705,7 +2784,8 @@ html.is-native-about .box--intro .box__band::after {
     --indent: 0px;
   }
 
-  .articles__list {
+  .articles__list,
+  .talk {
     width: min(100%, 753px);
   }
 
@@ -2714,8 +2794,9 @@ html.is-native-about .box--intro .box__band::after {
     gap: 16px; /* clear of the photo */
   }
 
-  .articles__cta {
-    margin-bottom: 80px;
+  /* room under the talk for the Medium note at the card's foot */
+  .talk {
+    margin-bottom: 130px;
   }
 }
 
@@ -3106,6 +3187,10 @@ html.is-native-about .box--intro .box__band::after {
   /* the hero's phone layout doesn't apply to these */
   .articles__cta {
     margin-top: 24px;
+  }
+
+  .talk {
+    margin-top: 32px;
   }
 
   .articles__list {
