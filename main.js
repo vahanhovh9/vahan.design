@@ -663,7 +663,25 @@ function tick(now) {
   }
 }
 
+// Phones and touch tablets: the deck stands still while you scroll (it was the last thing
+// redrawn on every frame). Once the scroll stops, the tape packs (and the tape's end, at
+// the foot of the page) are set to where the page is, in one go.
+const deckStill = () => deckMobile.matches || touchScreen;
+let settleTimer = 0;
+function settleDeck() {
+  lastScrollY = scrollTop;
+  tapeSpeed = 0;
+  updateTapeEnd(10); // (a long step: straight to where it would end up)
+  updatePacks();
+  updateTape();
+}
+
 function start() {
+  if (deckStill()) {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settleDeck, 120);
+    return;
+  }
   // keep the tape packs in step with the scroll position even if the loop is idle
   updatePacks();
   updateTape();
@@ -902,6 +920,8 @@ function shuffle() {
 // every frame (updateStage sets rollCovered)
 let rollOn = false, rollRaf = 0, rollCovered = false;
 function rollWake() {
+  // phones and touch tablets: still rings (drawn once, at layout); they don't animate
+  if (deckMobile.matches || touchScreen) return;
   if (rollOn && !rollCovered && !rollRaf && !reducedMotion.matches) { rollLast = 0; rollRaf = requestAnimationFrame(rollTick); }
 }
 new IntersectionObserver(([e]) => {
@@ -976,8 +996,6 @@ const HERO_SINK = 0.95; // the hero's scale once it is covered
 const HERO_SHADE = 0.55; // how dark the hero gets under the box
 
 const stage = document.querySelector("[data-stage]");
-const stageFront = stage.querySelector(".layer--front");
-const stageBack = stage.querySelector(".layer--back");
 const aboutSection = document.querySelector(".about");
 const chrome = document.querySelector("[data-chrome]");
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -995,6 +1013,7 @@ function heroProgress() {
 const heroLift = () => (heroShift ? `translateY(${-heroShift}px) ` : "");
 // then 15 years, once it has landed, slides up the same way
 const aboutPin = document.querySelector(".about__pin");
+const aboutSheet = document.querySelector(".about__sheet");
 
 // One box tossed onto the one before it, at toss progress t (0 entering the bottom of
 // the screen, 1 landed). The scroll already carries it up the screen by `dist`; this
@@ -1040,15 +1059,13 @@ function updateStage() {
   const p = heroProgress();
   heroShift = Math.min(Math.max(0, scrollTop), tallExtra);
   const aboutShift = Math.min(Math.max(0, scrollTop - tallExtra - geo.vh), tallExtra);
-  aboutPin.style.transform = aboutShift ? `translateY(${-aboutShift}px)` : "";
-  const aboutSheet = document.querySelector(".about__sheet");
+  if (aboutShift || aboutPin.style.transform) aboutPin.style.transform = aboutShift ? `translateY(${-aboutShift}px)` : "";
+  const native = aboutNative();
   const t = range(p, ...THROW);
-  const slide = easeOutCubic(t); // decelerates like a box sliding to a stop
-  const air = 1 - easeOutCubic(range(t, 0, 0.85)); // touches down just before it stops
-  // tilt straightens out with a small overshoot as the corner catches the desk
-  const tilt = THROW_TILT * (1 - easeOutCubic(range(t, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(t, 0.75, 1));
 
-  if (reducedMotion.matches) {
+  if (native) {
+    // phones and tablets: nothing to move (styles.css, "15 years scrolls natively")
+  } else if (reducedMotion.matches) {
     stage.style.transform = heroLift();
     stage.style.opacity = (1 - range(p, 0.2, 0.9)).toFixed(3);
     aboutSheet.style.transform = "";
@@ -1064,6 +1081,10 @@ function updateStage() {
     aboutSheet.style.transform = t <= 0 ? `translateY(${geo.vh}px)`
       : t < 1 ? `translateY(${((1 - t) * geo.vh * 0.92).toFixed(1)}px)` : "";
   } else {
+    const slide = easeOutCubic(t); // decelerates like a box sliding to a stop
+    const air = 1 - easeOutCubic(range(t, 0, 0.85)); // touches down just before it stops
+    // tilt straightens out with a small overshoot as the corner catches the desk
+    const tilt = THROW_TILT * (1 - easeOutCubic(range(t, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(t, 0.75, 1));
     // the hero sinks and darkens under the incoming box, and goes once it is covered
     stage.style.transformOrigin = "50% 50%";
     stage.style.transform = heroLift() + (p > 0 ? `scale(${lerp(1, HERO_SINK, slide).toFixed(4)})` : "");
@@ -1081,21 +1102,42 @@ function updateStage() {
       setPart(aboutSheet, "--air", null);
     }
   }
-  stage.style.visibility = p >= 1 ? "hidden" : "";
-  if (rollCovered !== p >= 1) { rollCovered = p >= 1; rollWake(); }
-  aboutSection.classList.toggle("is-shown", p > THROW[0] || reducedMotion.matches && p > 0.3);
-  // while it flies in, the 15 years box is above the hero
-  aboutSection.classList.toggle("is-flying", p > 0 && p < 1);
-
-  // the hero's content stays printed on its box; only its rings stop catching the pointer
-  stageFront.style.opacity = "";
-  stageFront.style.visibility = "";
-  stageBack.style.opacity = "";
-  stageBack.style.visibility = "";
+  // the hero goes once it is covered (natively: once the box has scrolled up onto it)
+  const covered = native ? scrollTop >= aboutLand : p >= 1;
+  stage.style.visibility = covered ? "hidden" : "";
+  if (rollCovered !== covered) { rollCovered = covered; rollWake(); }
+  // while it flies in, the 15 years box is above the hero (natively it always is)
+  if (!native) aboutSection.classList.toggle("is-flying", p > 0 && p < 1);
 
   // header pill: blooms open as the box comes in over the vertical menu
   chrome.classList.toggle("is-compact", p > HEADER_FROM);
 }
+
+// Phones and touch tablets (but not short landscape screens, which slide the hero first):
+// 15 years isn't moved by script. It starts a screen down the page and scrolls up over the
+// hero, holds (sticky) and scrolls away, all by the browser itself, like My story. Its box
+// is sized once, to the screen as it was at the last refit, so it doesn't resize (and get
+// redrawn) whenever Safari's toolbar shows or hides.
+function aboutNative() {
+  return calm() && !tallExtra && !reducedMotion.matches;
+}
+let aboutLand = 0; // scroll at which the box has landed (its section's top padding)
+function setAboutNative() {
+  const on = aboutNative();
+  document.documentElement.classList.toggle("is-native-about", on);
+  document.documentElement.style.setProperty("--fit-h", `${fittedH}px`);
+  if (on) {
+    // nothing script-moved is left over from another layout
+    for (const el of [stage, aboutSheet]) { el.style.transform = ""; el.style.opacity = ""; }
+    setPart(stage, "--cover", null);
+    setPart(aboutSheet, "--air", null);
+    aboutSection.classList.remove("is-flying");
+  }
+  aboutLand = on ? parseFloat(getComputedStyle(aboutSection).paddingTop) || geo.vh : 0;
+}
+setAboutNative();
+onRefit(setAboutNative);
+reducedMotion.addEventListener?.("change", setAboutNative);
 
 const storySheet = document.querySelector(".story__sheet");
 
@@ -1140,7 +1182,6 @@ const GRAPH_START = 0.06; // how far apart they start (fraction of their final d
 const GRAPH_REEL_R = 150;
 // no exit of its own: the section stays pinned while the Work box is tossed on top of it
 
-const aboutSheet = document.querySelector(".about__sheet");
 const aboutContent = document.querySelector("[data-about-content]");
 
 const graph = document.querySelector("[data-reel-graph]");
@@ -1175,7 +1216,9 @@ function graphMode() {
   queueAbout();
 }
 graphPictures.addEventListener?.("change", graphMode);
-const graphShapes = [...graphSvg.querySelectorAll("line, circle, path")].map((el) => {
+// (read from the SVG the first time the canvas is drawn: phones and tablets never do)
+let graphShapes = null;
+const readGraphShapes = () => [...graphSvg.querySelectorAll("line, circle, path")].map((el) => {
   const n = (name, d) => (el.hasAttribute(name) ? +el.getAttribute(name) : d);
   const reelG = el.closest("[data-graph-reel]");
   return {
@@ -1211,6 +1254,7 @@ function renderGraph() {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
   let inReel; // (undefined, so the first shapes, the axle and links, get the scale too)
+  graphShapes ||= readGraphShapes();
   for (const s of graphShapes) {
     if (s.reel !== inReel) {
       inReel = s.reel;
@@ -1349,7 +1393,7 @@ function updateAbout() {
 
 let aboutQueued = false;
 function queueAbout() {
-  if (aboutQueued) return;
+  if (aboutQueued || graphPictures.matches) return; // (a still picture on phones and tablets)
   aboutQueued = true;
   requestAnimationFrame(() => { aboutQueued = false; updateAbout(); });
 }
@@ -1942,7 +1986,7 @@ function springParticles() {
 }
 
 if (!reducedMotion.matches) {
-  springParticles();
+  if (!touchScreen) springParticles(); // a pointer effect
   const portrait = document.querySelector(".portrait");
   if (portrait) splitPlates(portrait);
   const storyPortrait = document.querySelector(".story__portrait");
