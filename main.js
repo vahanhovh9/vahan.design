@@ -104,6 +104,28 @@ const reels = ["top", "bottom"].map((name, i) => {
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+// ---------- Resting: motion of its own only while the page is being used ----------
+// The hero rings, the record and the reels spinning free at the end move by themselves. They
+// keep going while someone scrolls, moves the mouse, touches or types, and ease to a stop
+// RESTING_AFTER ms after the last of these, so a page left open costs nothing (left running,
+// they kept the browser at about 30% CPU). Any of them wakes the motion again.
+const RESTING_AFTER = 5000, RESTING_EASE = 1200; // ms
+let lastActive = performance.now();
+const wakers = [];
+// 1 while the page is in use, easing to 0 once it rests
+function liveliness(now = performance.now()) {
+  const quiet = now - lastActive - RESTING_AFTER;
+  return quiet <= 0 ? 1 : Math.max(0, 1 - quiet / RESTING_EASE);
+}
+function onWake(fn) { wakers.push(fn); }
+function markActive() {
+  lastActive = performance.now();
+  for (const fn of wakers) fn();
+}
+for (const type of ["pointermove", "pointerdown", "wheel", "scroll", "touchstart", "keydown"]) {
+  window.addEventListener(type, markActive, { passive: true });
+}
+
 // ---------- Loading ----------
 // The welcome stays until the first screen is ready: the font, the hero's images and the
 // textures of the hero's box and the desk. On computers it doesn't wait for the rest of the
@@ -145,6 +167,11 @@ if (intro) {
   for (const url of urls) { const img = new Image(); img.src = url; if (!img.complete) waits.push(loaded(img)); }
   let done = 0, shown = 0, finished = false;
   for (const w of waits) w.then(() => { done++; });
+  // With a mouse, the welcome then rehearses the page (rehearse(), below) and only goes
+  // once it is done: the bar's first part is the hero loading, the rest the rehearsal
+  const REHEARSE = !touchScreen && !reducedMotion.matches;
+  let rehearsal = 0, rehearsalStarted = false, rehearsed = !REHEARSE;
+  intro.style.animation = "none"; // the script runs, so the fallback for a page without it is off
   const finish = () => {
     if (finished) return;
     finished = true;
@@ -169,11 +196,16 @@ if (intro) {
     if (finished) return;
     const t = now - start;
     const loadedPart = done / waits.length, timePart = MIN ? Math.min(1, t / MIN) : 1;
-    const want = Math.min(loadedPart, 1 - (1 - timePart) ** 2);
+    if (REHEARSE && !rehearsalStarted && (done === waits.length || t > MAX)) {
+      rehearsalStarted = true;
+      rehearse((k) => { rehearsal = k; }).then(() => { rehearsed = true; });
+    }
+    const real = REHEARSE ? loadedPart * 0.25 + rehearsal * 0.75 : loadedPart;
+    const want = Math.min(real, 1 - (1 - timePart) ** 2);
     shown += (want - shown) * (touchScreen ? 0.25 : 0.12);
     fill.style.setProperty("--p", shown.toFixed(4));
     count.textContent = `${Math.round(shown * 100)}%`;
-    if ((done === waits.length && t >= MIN && shown > 0.985) || t > MAX) finish();
+    if (rehearsed && ((done === waits.length && t >= MIN && shown > 0.985) || t > MAX)) finish();
     else requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -203,6 +235,63 @@ function cssPictures() {
     try { walk(sheet.cssRules, sheet.href || location.href); } catch {} // another site's sheet
   }
   return out;
+}
+
+// ---------- Rehearsal ----------
+// The first time the browser draws a box, it builds the GPU programs for its masks and
+// blends and rasters its layers: in Brave that cost single frames of 200 ms, so each box
+// stuttered the first time it was thrown (the second time through, nothing dropped). So
+// with a mouse the welcome stays up while the page is played through once behind it:
+// every picture fetched and decoded, then the page scrolled from top to bottom a third of
+// a screen at a time, the cases opening, the boxes thrown, the ending arriving, and back.
+// styles.css (is-rehearsing) lets a hair of the page show through the welcome, as a
+// screen it covers completely would not be drawn, and turns transitions off meanwhile.
+let rehearsing = false;
+const frames = (n) => new Promise((res) => { const f = () => (--n <= 0 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+const within = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(res, ms))]);
+async function rehearse(progress) {
+  const root = document.documentElement, from = performance.now();
+  rehearsing = true;
+  root.classList.add("is-rehearsing");
+  try {
+    // every picture: the boxes' textures, the pictures in the page, and the style sheets'
+    for (const box of document.querySelectorAll(".box:not(.is-near)")) nearBox(box);
+    const imgs = [...document.querySelectorAll("img")].filter((img) => img.getClientRects().length);
+    for (const img of imgs) if (img.loading === "lazy") img.loading = "eager";
+    const urls = [...cssPictures()];
+    let got = 0;
+    const total = imgs.length + urls.length || 1;
+    const one = () => progress((++got / total) * 0.4);
+    await within(Promise.all([
+      ...imgs.map((img) => img.decode().catch(() => {}).then(one)),
+      ...urls.map((url) => { const img = new Image(); img.src = url; return img.decode().catch(() => {}).then(one); }),
+    ]), 20000);
+    // the page, played through
+    const vh = window.innerHeight;
+    for (let y = 0; ; y += vh / 3) {
+      const end = root.scrollHeight - vh; // (it grows as the cases open)
+      window.scrollTo(0, Math.min(y, end));
+      await frames(3);
+      progress(0.4 + 0.55 * Math.min(1, y / end));
+      if (y >= end || performance.now() - from > 25000) break;
+    }
+    // the ending, arrived (it arrives for real when you get there)
+    const tale = document.querySelector("[data-keepsakes]");
+    if (tale?.classList.contains("is-waiting")) {
+      tale.classList.remove("is-waiting");
+      await frames(3);
+      tale.classList.add("is-waiting");
+    }
+    await frames(3);
+  } finally {
+    window.scrollTo(0, 0);
+    await frames(3); // the cases close again, the boxes are back in place
+    await new Promise((res) => setTimeout(res, 800)); // the boxes are thrown back out, the tape threads back
+    root.classList.remove("is-rehearsing");
+    rehearsing = false;
+    syncVideos();
+    progress(1);
+  }
 }
 
 function warmUp() {
@@ -512,12 +601,16 @@ function updateTapeEnd(dt) {
     return false;
   }
   runout = Math.min(1, Math.max(0, runout + (tapeOut ? dt / RUNOUT_SECONDS : -dt / RETHREAD_SECONDS)));
+  const live = liveliness();
   loose += ((tapeOut ? 1 : 0) - loose) * (1 - Math.exp(-dt / 0.08));
   for (let i = 0; i < 2; i++) {
     if (drag?.reel === reels[i]) free[i] = 0; // held by hand
-    else free[i] += ((tapeOut ? FREE_SPIN[i] : 0) - free[i]) * (1 - Math.exp(-dt / (tapeOut ? SPIN_UP[i] : SPIN_DOWN)));
+    else free[i] += ((tapeOut ? FREE_SPIN[i] * live : 0) - free[i]) * (1 - Math.exp(-dt / (tapeOut && live === 1 ? SPIN_UP[i] : SPIN_DOWN)));
   }
-  return tapeOut || runout > 0 || loose > 0.01 || leader !== want || startLeader !== wantStart;
+  // (once the tape is out the reels spin free while the page is used, then wind down)
+  const spinning = Math.abs(free[0]) > 0.05 || Math.abs(free[1]) > 0.05;
+  return (tapeOut && live > 0) || spinning || (tapeOut ? runout < 1 : runout > 0) ||
+    Math.abs(loose - (tapeOut ? 1 : 0)) > 0.01 || leader !== want || startLeader !== wantStart;
 }
 
 // The tape with its end coming away: along its path while it is still past the first
@@ -691,6 +784,7 @@ function start() {
 }
 
 window.addEventListener("scroll", start, { passive: true });
+onWake(() => { if (tapeOut && !rafId && !noDeck.matches) rafId = requestAnimationFrame(tick); });
 function refreshDeck() {
   if (noDeck.matches) return;
   layout();
@@ -936,7 +1030,8 @@ function rollTick(now) {
   const dt = rollLast ? Math.min(0.033, (now - rollLast) / 1000) : 1 / 60;
   rollLast = now;
   {
-    nextShuffle -= dt;
+    const live = liveliness(now);
+    if (live === 1) nextShuffle -= dt;
     if (nextShuffle <= 0) {
       shuffle();
       nextShuffle = SHUFFLE_EVERY[0] + Math.random() * (SHUFFLE_EVERY[1] - SHUFFLE_EVERY[0]);
@@ -973,12 +1068,16 @@ function rollTick(now) {
         if (Math.abs(s.u) <= 0.01 && Math.abs(s.v) <= 0.01) s.u = s.v = 0;
       }
       q.swirl = Math.max(-SWIRL_MAX, Math.min(SWIRL_MAX, q.swirl));
-      q.angle = (q.angle + (q.drift + scrollSpin + q.swirl) * dt) % 360;
+      q.angle = (q.angle + (q.drift * live + scrollSpin + q.swirl) * dt) % 360;
     }
   }
   drawRoll();
-  rollRaf = requestAnimationFrame(rollTick);
+  // at rest once the page has rested and nothing is still sliding, springing or swirling
+  const settled = liveliness(now) === 0 && Math.abs(tapeSpeed) < 0.02 && quarters.every((q) =>
+    Math.abs(q.target - q.offset) < 0.01 && Math.abs(q.swirl) < 0.01 && q.steps.every((s) => Math.abs(s.v) < 0.01)); // (pieces under a resting mouse stay pushed out)
+  if (!settled) rollRaf = requestAnimationFrame(rollTick);
 }
+onWake(rollWake);
 
 // ---------- Stage: the green hero becomes the black About sheet ----------
 // Hero progress 0 → 1 over the first screen of scroll. Every sheet is a tape box lying
@@ -1011,6 +1110,7 @@ const HEADER_FROM = 0.12; // hero progress at which the header pill blooms open
 function heroProgress() {
   return clamp01((scrollTop - tallExtra) / geo.vh);
 }
+let heroSunk = false; // the hero, once 15 years has landed on it (Flights)
 const heroLift = () => (heroShift ? `translateY(${-heroShift}px) ` : "");
 // then 15 years, once it has landed, slides up the same way
 const aboutPin = document.querySelector(".about__pin");
@@ -1041,19 +1141,112 @@ function setPart(el, name, value) {
 // layers the size of the box. styles.css keeps their layers to the phones' few.)
 const calm = () => deckMobile.matches || touchScreen;
 
-function tossBox(el, t, dist, origin) {
-  if (reducedMotion.matches || calm() || t <= 0 || t >= 1) {
-    el.style.transform = "";
-    setPart(el, "--air", null);
-    return;
+// ---------- Flights ----------
+// Wide screens with a mouse: once the page reaches a box's turn, the box is thrown in by
+// itself, in FLY_MS, whether you keep scrolling or not. It starts below the screen tilted
+// and lifted, with a long loose shadow, and lands square where the page has it (it goes
+// on scrolling with the page meanwhile). Its content fades in as it touches down (measured:
+// the fades cost no frames). Scroll
+// back past that point and it is thrown back out, faster. These are Web Animations of
+// transform and opacity only: the graphics card plays them on its own, so nothing the
+// page's script does can make them stutter (as with Work's cases). A box only has a layer
+// of its own while it flies; landed, it is a flat part of the page again (styles.css).
+const FLY_MS = 750, TOUCHDOWN = 0.72, FADE_MS = 350, THROW_BACK = 1.8; // (rate of the throw out)
+const throwing = () => !reducedMotion.matches && !calm();
+// What fades in starts at this, not 0: the browser doesn't paint what can't be seen, so at
+// 0 the content wasn't painted until its fade began, and was missing for the first frames.
+// At this it is painted while the box flies, and still can't be seen.
+const UNSEEN = 0.001;
+
+// the throw, sampled: k is time (0…1); the easing is in the numbers
+function throwFrames(drop) {
+  const frames = [];
+  for (let i = 0; i <= 24; i++) {
+    const k = i / 24, slide = easeOutCubic(k), air = 1 - easeOutCubic(range(k, 0, 0.85));
+    // tilt straightens out with a small overshoot as the corner catches the desk
+    const tilt = THROW_TILT * (1 - easeOutCubic(range(k, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(k, 0.75, 1));
+    frames.push({ k, slide, air, transform: `translateY(${((1 - slide) * drop).toFixed(1)}px) rotate(${tilt.toFixed(3)}deg) scale(${(1 + THROW_LIFT * air).toFixed(4)})` });
   }
-  const slide = easeOutCubic(t);
-  const air = 1 - easeOutCubic(range(t, 0, 0.85));
-  const tilt = THROW_TILT * (1 - easeOutCubic(range(t, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(t, 0.75, 1));
-  el.style.transformOrigin = origin;
-  el.style.transform =
-    `translateY(${(-(slide - t) * dist).toFixed(1)}px) rotate(${tilt.toFixed(3)}deg) scale(${(1 + THROW_LIFT * air).toFixed(4)})`;
-  setPart(el, "--air", air.toFixed(3)); // its shadow (styles.css)
+  return frames;
+}
+
+// how far below its landing place a box starts: off the screen, tilt and all
+const throwDrop = (el, top) => geo.vh - top + el.offsetWidth * 0.6 * Math.sin(-THROW_TILT * Math.PI / 180) + 40;
+
+// sheet: what is thrown; content: what fades in, contentAt of the way through (at touchdown
+// unless told otherwise); top(): where its top is on the screen now, without the throw; under(timing): animations of what it lands on (the
+// box under it sinks and darkens); rest(on): the same, set still, once it has landed.
+// (A finished animation that holds its end keeps its layers: so on landing they are all
+// dropped, and what they held is set as plain style.)
+function flight(sheet, { content, contentAt = TOUCHDOWN, origin, top, under = () => [], rest = () => {} }) {
+  const shadow = sheet.querySelector(".box__shadow");
+  const fading = content ? [...sheet.querySelectorAll(content)] : [];
+  const f = { dir: 0, anims: [], landed: false };
+  if (throwing()) sheet.classList.add("is-away"); // below the screen until its turn
+  else { f.dir = 1; f.landed = true; }
+  function build(drop) {
+    for (const x of f.anims) x.cancel();
+    const frames = throwFrames(drop), delay = FLY_MS * contentAt, total = Math.max(FLY_MS, delay + FADE_MS);
+    const timing = { duration: FLY_MS, endDelay: total - FLY_MS, fill: "both" };
+    sheet.style.transformOrigin = origin();
+    f.anims = [
+      sheet.animate(frames.map(({ k, transform }) => ({ offset: k, transform })), timing),
+      shadow?.animate(frames.map(({ k, air }) => ({ offset: k, transform: `translate(${(air * 20).toFixed(1)}px, ${(air * 24).toFixed(1)}px)`, opacity: 1 - air * 0.4 })), timing),
+      ...fading.map((el) => el.animate([{ opacity: UNSEEN }, { opacity: 1 }], { duration: FADE_MS, delay, endDelay: total - delay - FADE_MS, easing: "ease", fill: "both" })),
+      ...under({ ...timing, easing: "cubic-bezier(0.33, 1, 0.68, 1)" }), // (easeOutCubic)
+    ].filter(Boolean);
+  }
+  // in (1) or out (0)
+  f.go = (want) => {
+    f.isOff = false;
+    if (want === f.dir) return;
+    f.dir = want;
+    f.landed = false;
+    if (want && !f.anims.some((x) => x.playState === "running")) build(throwDrop(sheet, top())); // a fresh throw, from below the screen
+    else if (!f.anims.length) { build(throwDrop(sheet, top())); for (const x of f.anims) x.finish(); rest(false); } // (thrown out from where it lies)
+    sheet.classList.remove("is-away");
+    for (const x of f.anims) { x.playbackRate = want ? 1 : -THROW_BACK; x.play(); }
+    const mine = f.anims;
+    Promise.all(mine.map((x) => x.finished)).then(() => {
+      if (mine !== f.anims || f.dir !== want) return;
+      if (want) rest(true); else sheet.classList.add("is-away");
+      for (const x of f.anims) x.cancel();
+      f.anims = [];
+      f.landed = want === 1;
+    }, () => {});
+  };
+  // phones, reduced motion: nothing is thrown, the box simply lies where the page has it
+  f.off = () => {
+    if (f.isOff) return;
+    f.isOff = true;
+    rest(false);
+    for (const x of f.anims) x.cancel();
+    f.anims = [];
+    f.dir = 1;
+    f.landed = true;
+    sheet.classList.remove("is-away");
+  };
+  // waiting below, until its turn
+  f.away = () => {
+    f.isOff = false;
+    if (f.dir === 0 && sheet.classList.contains("is-away")) return;
+    rest(false);
+    for (const x of f.anims) x.cancel();
+    f.anims = [];
+    f.dir = 0;
+    f.landed = false;
+    sheet.classList.add("is-away");
+  };
+  return f;
+}
+
+// the shade a landing box casts on the box under it, and the sides of that box
+function shadeUnder(box, timing, to = HERO_SHADE) {
+  const shade = box.querySelector(".sheet-shade"), board = box.querySelector(".box__board");
+  return [
+    shade?.animate([{ opacity: UNSEEN }, { opacity: to }], timing),
+    board?.animate([{ opacity: UNSEEN }, { opacity: to }], { ...timing, pseudoElement: "::after" }),
+  ];
 }
 
 function updateStage() {
@@ -1063,6 +1256,7 @@ function updateStage() {
   if (aboutShift || aboutPin.style.transform) aboutPin.style.transform = aboutShift ? `translateY(${-aboutShift}px)` : "";
   const native = aboutNative();
   const t = range(p, ...THROW);
+  if (native || reducedMotion.matches || calm()) aboutFlight.off(); // (nothing thrown)
 
   if (native) {
     // phones and tablets: nothing to move (styles.css, "15 years scrolls natively")
@@ -1082,33 +1276,21 @@ function updateStage() {
     aboutSheet.style.transform = t <= 0 ? `translateY(${geo.vh}px)`
       : t < 1 ? `translateY(${((1 - t) * geo.vh * 0.92).toFixed(1)}px)` : "";
   } else {
-    const slide = easeOutCubic(t); // decelerates like a box sliding to a stop
-    const air = 1 - easeOutCubic(range(t, 0, 0.85)); // touches down just before it stops
-    // tilt straightens out with a small overshoot as the corner catches the desk
-    const tilt = THROW_TILT * (1 - easeOutCubic(range(t, 0, 0.9))) + 0.6 * Math.sin(Math.PI * range(t, 0.75, 1));
-    // the hero sinks and darkens under the incoming box, and goes once it is covered
-    stage.style.transformOrigin = "50% 50%";
-    stage.style.transform = heroLift() + (p > 0 ? `scale(${lerp(1, HERO_SINK, slide).toFixed(4)})` : "");
+    // thrown in once you start to scroll (Flights); the hero sinks and darkens under it
+    // as part of the throw, and goes once it is covered
+    stage.style.transform = heroLift() + (heroSunk ? `scale(${HERO_SINK})` : "");
     stage.style.opacity = (1 - range(p, 0.9, 1)).toFixed(3);
-    setPart(stage, "--cover", (HERO_SHADE * slide).toFixed(3));
     aboutSheet.style.opacity = "";
-    if (t > 0 && t < 1) {
-      const H = geo.vh;
-      aboutSheet.style.transformOrigin = "40% 100%";
-      aboutSheet.style.transform =
-        `translateY(${((1 - slide) * H * 0.92).toFixed(1)}px) rotate(${tilt.toFixed(3)}deg) scale(${(1 + THROW_LIFT * air).toFixed(4)})`;
-      setPart(aboutSheet, "--air", air.toFixed(3));
-    } else {
-      aboutSheet.style.transform = t <= 0 ? `translateY(${geo.vh}px)` : "";
-      setPart(aboutSheet, "--air", null);
-    }
+    aboutSheet.style.transform = "";
+    if (p > THROW[0]) aboutFlight.go(1);
+    else if (p <= 0) aboutFlight.go(0);
   }
   // the hero goes once it is covered (natively: once the box has scrolled up onto it)
   const covered = native ? scrollTop >= aboutLand : p >= 1;
   stage.style.visibility = covered ? "hidden" : "";
   if (rollCovered !== covered) { rollCovered = covered; rollWake(); }
   // while it flies in, the 15 years box is above the hero (natively it always is)
-  if (!native) aboutSection.classList.toggle("is-flying", p > 0 && p < 1);
+  if (!native) aboutSection.classList.toggle("is-flying", (p > 0 && p < 1) || aboutFlight.anims.length > 0 && !aboutFlight.landed);
 
   // header pill: blooms open as the box comes in over the vertical menu
   chrome.classList.toggle("is-compact", p > HEADER_FROM);
@@ -1145,6 +1327,18 @@ onRefit(setAboutNative);
 reducedMotion.addEventListener?.("change", setAboutNative);
 
 const storySheet = document.querySelector(".story__sheet");
+// 15 years has no title on show: its first line, printed on the box's black band, comes with it
+const aboutFlight = flight(aboutSheet, {
+  content: ".about__text > p:not(.about__lead), .about__lead .ink, .about__content > .ink, .reel-graph",
+  origin: () => "40% 100%",
+  top: () => frameTopScrolled(),
+  under: (timing) => [
+    stage.animate([{ transform: "scale(1)" }, { transform: `scale(${HERO_SINK})` }], { ...timing, composite: "add" }),
+    ...shadeUnder(stage, timing),
+  ],
+  rest: (on) => { heroSunk = on; setPart(stage, "--cover", on ? String(HERO_SHADE) : null); queueStage(); },
+});
+stage.style.transformOrigin = "50% 50%";
 
 let stageQueued = false;
 function queueStage() {
@@ -1455,7 +1649,26 @@ new ResizeObserver(stickWork).observe(workSection);
 window.addEventListener("resize", stickWork);
 stickWork();
 
-let storyFrom = null; // About's top (px) when its throw began
+// where on the screen a box's top has to come up to for it to be thrown in (and back
+// down to, for it to be thrown out again)
+const THROW_AT = 0.35, UNTHROW_AT = 0.5;
+// Articles goes on scrolling as it lands, so it comes sooner, its content with it: later, its
+// title and first articles had scrolled off before they showed
+const ARTICLES_AT = 0.5, ARTICLES_BACK = 0.65, ARTICLES_CONTENT_AT = 0.2;
+const storyFlight = flight(storySheet, {
+  content: ".story__grooves, .story__title .ink, .story__text, .story__portrait, .story__rule--bottom",
+  origin: () => "40% 100%",
+  top: () => storyTopOnScreen() + frameTopScrolled(),
+  rest: () => queueWork(), // Articles may be waiting for it to land
+});
+const articlesFlight = flight(articlesSection, {
+  content: ".articles__count, .articles__list, .articles__cta, .talk, .articles > .ink",
+  contentAt: ARTICLES_CONTENT_AT,
+  origin: () => `40% ${(geo.vh - frameTopScrolled()).toFixed(0)}px`,
+  top: () => flowTop(articlesSection) - scrollTop,
+  under: (timing) => shadeUnder(storySheet, timing),
+  rest: (on) => setPart(storySheet, "--cover", on ? String(HERO_SHADE) : null),
+});
 function updateTosses() {
   const H = geo.vh, ft = frameTopScrolled();
   // Work isn't thrown: it has no box, and follows 15 years up the screen with the scroll
@@ -1464,17 +1677,32 @@ function updateTosses() {
   // screen; higher up if you scrolled faster than the last case finished opening)
   const storyTop = storyTopOnScreen();
   // phones: Work is held under My story (styles.css); once covered it is put away
-  workSection.style.visibility = calm() && storyTop <= 0 ? "hidden" : "";
-  if (!storySection.classList.contains("is-ready") || storyTop >= H) storyFrom = H;
-  else if (storyFrom === null || storyFrom === H) storyFrom = Math.min(H, Math.max(1, storyTop));
-  const ts = clamp01((storyFrom - storyTop) / storyFrom);
-  tossBox(storySheet, ts, storyFrom, "40% 100%");
-  // Articles: tossed onto My story, lands in the sheets' frame like Work
-  const ta = clamp01((H - (flowTop(articlesSection) - scrollTop)) / (H - ft));
-  tossBox(articlesSection, ta, H - ft, `40% ${(H - ft).toFixed(0)}px`);
-  setPart(storySheet, "--cover", calm() ? "0" : (HERO_SHADE * easeOutCubic(ta)).toFixed(3));
-  storySection.style.opacity = ta > 0.9 ? (1 - range(ta, 0.9, 1)).toFixed(3) : "";
-  storySection.style.visibility = ta >= 1 ? "hidden" : "";
+  const workHidden = calm() && storyTop <= 0;
+  if (workHidden !== (workSection.style.visibility === "hidden")) {
+    workSection.style.visibility = workHidden ? "hidden" : "";
+    queueMicrotask(syncVideos); // its video stops while it is put away (an observer still counts it as seen)
+  }
+  const articlesTop = flowTop(articlesSection) - scrollTop;
+  const ta = clamp01((H - articlesTop) / (H - ft));
+  if (throwing()) {
+    // My story is thrown in once Work has gone and its top is THROW_AT up the screen;
+    // Articles once its top is ARTICLES_AT up it (both then go on with the page)
+    const ready = storySection.classList.contains("is-ready");
+    if (ready && storyTop <= H * THROW_AT) storyFlight.go(1);
+    else if (storyTop > H * UNTHROW_AT) storyFlight.go(0);
+    // (not while My story is still landing: two boxes in the air at once dropped frames. By
+    // THROW_AT it comes anyway, for a jump from the menu)
+    if (articlesTop <= H * (storyFlight.landed ? ARTICLES_AT : THROW_AT)) articlesFlight.go(1);
+    else if (articlesTop > H * ARTICLES_BACK) articlesFlight.go(0);
+  } else {
+    storyFlight.off();
+    articlesFlight.off();
+    setPart(storySheet, "--cover", "0");
+  }
+  // My story goes once Articles covers it (and has landed)
+  const gone = ta >= 1 && articlesFlight.landed;
+  storySection.style.opacity = ta > 0.9 && articlesFlight.landed ? (1 - range(ta, 0.9, 1)).toFixed(3) : "";
+  storySection.style.visibility = gone ? "hidden" : "";
 }
 
 // About only shows once every case is open and none is still growing: until then it is
@@ -1496,7 +1724,7 @@ for (const c of cases) c.append(Object.assign(document.createElement("i"), { cla
 function setCaseOpen(c, open) {
   if (c.classList.contains("is-open") === open) return;
   casesChangedAt = performance.now();
-  if (reducedMotion.matches || calm() || !c.animate) { c.classList.toggle("is-open", open); return; }
+  if (reducedMotion.matches || calm() || rehearsing || !c.animate) { c.classList.toggle("is-open", open); return; }
   const media = c.querySelector(".case__media"), body = c.querySelector(".case__body");
   // each part, with the part it lies in (it moves by the rest). The results and the pill sit
   // at the foot of the case, so they come down with its end. A slide still running (from
@@ -1563,7 +1791,9 @@ function updateWork() {
     if (want !== open) setCaseOpen(c, want);
   });
   syncVideos();
-  storySection?.classList.toggle("is-ready", storyReady());
+  // (once My story has been thrown in it stays shown, even while a case above it settles:
+  // that hid it and threw it back out for a moment)
+  storySection?.classList.toggle("is-ready", storyReady() || (throwing() && storyFlight.dir === 1));
   updateTosses();
   // the menu marks the section in the middle of the screen
   // (covered sections can still be stuck there, so it is the last one to reach the middle)
@@ -1641,12 +1871,14 @@ if (calm()) {
 function syncVideos() {
   // only the video in focus plays: of the open ones on screen, the one whose middle is
   // nearest the middle of the screen (only those on screen are measured)
+  if (rehearsing) return; // (no video plays behind the welcome)
   let focus = null;
   if (!reducedMotion.matches) {
     let best = Infinity;
     const mid = innerHeight / 2;
     for (const item of caseVideos) {
       if (!item.v || !item.seen || !item.c.classList.contains("is-open")) continue;
+      if (workSection.style.visibility === "hidden") continue; // held under My story, out of sight
       const r = item.v.getBoundingClientRect();
       const d = Math.abs(r.top + r.height / 2 - mid);
       if (d < best) { best = d; focus = item; }
@@ -1754,7 +1986,8 @@ function recTick(now) {
   const dt = recLast ? Math.min(0.05, (now - recLast) / 1000) : 1 / 60;
   recLast = now;
   {
-    recBreath += dt;
+    const live = liveliness(now);
+    recBreath += dt * live; // the breath pauses where it is while the page rests
     // scrolling adds a swing that eases away
     recPush += (Math.min(1, Math.abs(tapeSpeed) * BREATH_SCROLL) - recPush) * (1 - Math.exp(-dt / 0.6));
     const power = 1 + (BREATH_DEPTH + recPush * 0.2) * Math.sin((recBreath / BREATH_SECONDS) * Math.PI * 2);
@@ -1766,9 +1999,13 @@ function recTick(now) {
       }
       drawRecord();
     }
+    if (live === 0 && recPush < 0.001) return; // resting
   }
   recRaf = requestAnimationFrame(recTick);
 }
+onWake(() => {
+  if (recOn && !recRaf && !reducedMotion.matches) { recLast = 0; recRaf = requestAnimationFrame(recTick); }
+});
 if (recSvg) new IntersectionObserver(([e]) => {
   recOn = e.isIntersecting;
   if (recOn && !recRaf && !reducedMotion.matches) { recLast = 0; recRaf = requestAnimationFrame(recTick); }
@@ -2204,7 +2441,7 @@ function arriveKeepsakes(section) {
   if (!section || reducedMotion.matches) return;
   section.classList.add("is-waiting");
   const watch = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
+    if (!e.isIntersecting || rehearsing) return;
     watch.disconnect();
     section.classList.add("is-arrived");
     void section.offsetWidth; // the transitions are in place before the keepsakes move
